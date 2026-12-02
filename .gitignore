@@ -7,4 +7,4 @@
 *.swp
 __pycache__/
 *.py[cod]
-tests/integration/**/.work/
+tests/**/.work/

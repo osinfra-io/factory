@@ -24,6 +24,6 @@ own or rewrite Foundation state.
 
 Before Foundation can use its encrypted Google Cloud Storage backend, the
 environment seed must create the bootstrap project, bucket, KMS key, and runner
-identities. The seed is a separate root under `bootstrap/seed/`. Its initial
-state is stored in the local Kubernetes cluster; Foundation state is stored in
-the seed project's backend.
+identities. The bootstrap is a separate OpenTofu root under `bootstrap/`. Its
+initial state is stored in the local Kubernetes cluster; Foundation state is
+stored in the seed project's backend.

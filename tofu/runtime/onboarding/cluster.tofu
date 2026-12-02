@@ -1,5 +1,5 @@
 # Connection to this zone's Runtime cluster, shared by every in-cluster stage.
-# Workspace names follow <zone>-<stage>-<environment>, for example us-east1-b-cert-manager-sandbox.
+# Workspace names follow <zone>-runtime-<stage>-<environment>, for example us-east1-b-runtime-cert-manager-sandbox.
 
 variable "bucket" {
   description = "GCS bucket containing the environment's Runtime and trust state"
@@ -25,7 +25,7 @@ data "terraform_remote_state" "cluster" {
   lifecycle {
     precondition {
       condition     = local.workspace_valid
-      error_message = "Use a zonal Runtime workspace such as us-east1-b-${local.stage}-sandbox."
+      error_message = "Use a zonal Runtime workspace such as us-east1-b-runtime-${local.stage}-sandbox."
     }
   }
 }
@@ -41,16 +41,13 @@ locals {
     token                  = data.google_client_config.this.access_token
   }
 
-  # A single instance key for modules that must disappear when the stage is disabled.
-  instances = var.runtime_enabled ? toset(["this"]) : toset([])
-
   kubernetes_cluster_ca_certificate = base64decode(local.cluster.ca_certificate)
 
   kubernetes_host = "https://${local.cluster.endpoint}"
 
   location = "${coalesce(module.core_helpers.region, "unsupported")}-${coalesce(module.core_helpers.zone, "x")}"
 
-  workspace_valid = can(regex("^us-east[14]-[a-f]-${local.stage}-(sandbox|non-production|production)$", terraform.workspace))
+  workspace_valid = can(regex("^us-east[14]-[a-f]-runtime-${local.stage}-(sandbox|non-production|production)$", terraform.workspace))
 }
 
 provider "helm" {

@@ -5,7 +5,7 @@ and state:
 
 | Stage | Path | Workspace | Purpose |
 | --- | --- | --- | --- |
-| `cluster` | `tofu/runtime/cluster` | `<zone>-runtime-<environment>` | GKE cluster for the zone |
+| `cluster` | `tofu/runtime/regional` | `<zone>-runtime-<environment>` | GKE cluster for the zone |
 | `workloads` | `tofu/runtime/workloads` | `<zone>-workloads-<environment>` | Kubernetes ecosystem running on the cluster |
 
 Both stages read their zone's Assembly `runtime_networks` output. Sandbox runs `us-east1-b`
@@ -13,14 +13,14 @@ and `us-east4-a`. Every plan is reviewed and approved through Floor.
 
 ## Tear down and recreate
 
-`bootstrap/seed/runtime.sh` tears down and rebuilds the Runtime through the Floor.
+`bootstrap/runtime.sh` tears down and rebuilds the Runtime through the Floor.
 
 ```shell
-bootstrap/seed/runtime.sh sandbox status    # objects, pending plans, destroy/suspend flags
-bootstrap/seed/runtime.sh sandbox down      # fast: delete clusters, stop Cloud SQL, drop zonal state
-bootstrap/seed/runtime.sh sandbox destroy   # graceful: reviewed destroy plans, dependents first
-bootstrap/seed/runtime.sh sandbox up        # start Cloud SQL, recreate in dependency order
-bootstrap/seed/runtime.sh sandbox config    # openbao-config, after openbao is initialised
+bootstrap/runtime.sh sandbox status    # objects, pending plans, destroy/suspend flags
+bootstrap/runtime.sh sandbox down      # fast: delete clusters, stop Cloud SQL, drop zonal state
+bootstrap/runtime.sh sandbox destroy   # graceful: reviewed destroy plans, dependents first
+bootstrap/runtime.sh sandbox up        # start Cloud SQL, recreate in dependency order
+bootstrap/runtime.sh sandbox config    # openbao-config, after openbao is initialised
 ```
 
 `down` suspends the zonal objects and both configuration stages, deletes the clusters (which
@@ -38,10 +38,10 @@ available to disable a stage through its tfvars.
 Run the mocked tests from the repository root:
 
 ```shell
-TF_WORKSPACE=us-east1-b-runtime-sandbox tofu -chdir=tofu/runtime/cluster test
+TF_WORKSPACE=us-east1-b-runtime-sandbox tofu -chdir=tofu/runtime/regional test
 ```
 
 ## Future work
 
-kagent and agent-substrate have Factory modules and local integration fixtures only. They are
+kagent and agent-substrate have Factory modules and local test fixtures only. They are
 not deployed to Sandbox because pneuma has no equivalent.

@@ -1,1 +1,24 @@
-../../shared/regional_onboarding/main.tofu
+# Required Providers
+# https://opentofu.org/docs/language/providers/requirements
+
+terraform {
+  required_providers {
+    google = {
+      source = "hashicorp/google"
+    }
+
+    kubernetes = {
+      source = "hashicorp/kubernetes"
+    }
+  }
+}
+
+# Google Kubernetes Engine
+# https://github.com/osinfra-io/pt-arche-google-kubernetes-engine
+
+module "test" {
+  source = "../../../../regional/onboarding"
+
+  namespaces                               = var.namespaces
+  workload_identity_service_account_emails = data.terraform_remote_state.main.outputs.workload_identity_service_account_emails
+}

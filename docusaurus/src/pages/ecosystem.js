@@ -11,7 +11,7 @@ const categories = [
         name: 'Kubernetes',
         logo: '/img/kubernetes.svg',
         description:
-          'Runs the Local Floor, its controllers, and the integration workloads.',
+          'Runs the Local Floor, its controllers, and the local test workloads.',
         href: 'https://kubernetes.io',
         cncf: true,
       },
@@ -43,7 +43,7 @@ const categories = [
         name: 'Helm',
         logo: '/img/helm.svg',
         description:
-          'Kubernetes package management for platform components and local integration tests.',
+          'Kubernetes package management for platform components and local tests.',
         href: 'https://helm.sh',
         cncf: true,
       },
@@ -60,7 +60,7 @@ const categories = [
         logo: '/img/agent-substrate.png',
         logoAlt: 'Agent Substrate Yolo logo by Nan Hockin (CC BY 4.0)',
         description:
-          'Kubernetes modules and local integration fixtures for agent workloads.',
+          'Kubernetes modules and local test fixtures for agent workloads.',
         href: 'https://github.com/agent-substrate/substrate',
         cncf: true,
       },
@@ -68,7 +68,7 @@ const categories = [
         name: 'kagent',
         logo: '/img/kagent-logo-mark.png',
         description:
-          'Kubernetes modules and local integration fixtures for agent workloads.',
+          'Kubernetes modules and local test fixtures for agent workloads.',
         href: 'https://kagent.dev',
         cncf: true,
       },
@@ -149,7 +149,7 @@ const categories = [
         name: 'Docker Desktop',
         logo: '/img/docker.svg',
         description:
-          'Docker Desktop hosts the local Kubernetes environment for Floor and integration tests.',
+          'Docker Desktop hosts the local Kubernetes environment for Floor and local tests.',
         href: 'https://www.docker.com',
       },
       {

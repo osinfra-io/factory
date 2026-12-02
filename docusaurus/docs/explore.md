@@ -10,7 +10,7 @@ your own infrastructure platform. It's a practical example you can learn from
 and adapt to your organization.
 
 Factory brings open-source tools together to define infrastructure as code,
-review changes, and work across environments. Its local integration stack
+review changes, and work across environments. Its local test stack
 offers a way to explore how components work together.
 
 - [Explore the ecosystem](/ecosystem) of projects and tools used by Factory.

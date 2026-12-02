@@ -190,7 +190,7 @@ func (b backend) TokenExpiry(ctx context.Context, namespace string) (time.Time, 
 	return b.reader.TokenExpiry(ctx, namespace)
 }
 
-// RenewToken reruns bootstrap/seed/prepare.sh for the environment that owns
+// RenewToken reruns bootstrap/prepare.sh for the environment that owns
 // namespace, which writes a fresh Google token for its runner.
 func (b backend) RenewToken(ctx context.Context, namespace string) error {
 	environment, ok := strings.CutPrefix(namespace, "bootstrap-")
@@ -198,7 +198,7 @@ func (b backend) RenewToken(ctx context.Context, namespace string) error {
 		return errors.New("renewal is only available for local bootstrap workspaces")
 	}
 
-	cmd := exec.CommandContext(ctx, "bash", "bootstrap/seed/prepare.sh", environment)
+	cmd := exec.CommandContext(ctx, "bash", "bootstrap/prepare.sh", environment)
 	cmd.Dir = b.repoDir
 
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -261,7 +261,7 @@ func factoryCheckout() string {
 	}
 
 	dir := strings.TrimSpace(string(out))
-	if _, err := os.Stat(filepath.Join(dir, "bootstrap", "seed", "prepare.sh")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "bootstrap", "prepare.sh")); err != nil {
 		return ""
 	}
 

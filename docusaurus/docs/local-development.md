@@ -1,12 +1,12 @@
 ---
 sidebar_label: Local development
-description: Run the Factory Docusaurus site and opt-in local integration stack.
+description: Run the Factory Docusaurus site and opt-in local test stack.
 ---
 
 # Local development
 
 Factory has two local development workflows: the Docusaurus documentation site
-and an opt-in Docker Desktop integration stack.
+and an opt-in Docker Desktop test stack.
 
 ## Documentation site
 
@@ -21,9 +21,9 @@ yarn start
 The local site is available at `http://localhost:3000`. To verify a production
 build, run `yarn build` from `docusaurus/`.
 
-## Local integration stack
+## Local test stack
 
-The integration stack exercises cross-component behavior on a dedicated
+The test stack exercises cross-component behavior on a dedicated
 Docker Desktop Kubernetes cluster. It is opt-in and is not a CI or pre-push
 gate. It verifies local configuration and behavior, not GCP networking,
 Workload Identity, or multi-region deployment.
@@ -40,8 +40,8 @@ comment on, and merge pull requests there.
 From the repository root, run:
 
 ```bash
-tests/integration/setup.sh
-tests/integration/verify.sh
+tests/setup.sh
+tests/verify.sh
 ```
 
 Setup performs ownership and readiness checks. Stop if the cluster contains
