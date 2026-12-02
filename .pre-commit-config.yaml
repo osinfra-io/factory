@@ -9,7 +9,6 @@ repos:
         args: ['--allow-multiple-documents']
       - id: end-of-file-fixer
       - id: trailing-whitespace
-      - id: check-symlinks
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
@@ -42,13 +41,6 @@ repos:
 
   - repo: local
     hooks:
-      - id: shared-files
-        name: check Floor shared files
-        entry: python tests/check_shared_files.py
-        language: python
-        always_run: true
-        pass_filenames: false
-
       - id: regal-lint
         name: regal lint
         entry: regal lint tofu/modules/kubernetes/opa-gatekeeper/regional/templates

@@ -26,7 +26,7 @@ yarn build
 | --- | --- |
 | `docusaurus/docs/{explore,run,use}.md` | Entry points for each audience |
 | `docusaurus/docs/architecture/` | Architecture overview, layers, and environment lifecycle |
-| `docusaurus/docs/local-development.md` | Docusaurus and local integration development |
+| `docusaurus/docs/local-development.md` | Docusaurus and local testing development |
 | `docusaurus/src/` | Site pages, React components, and CSS |
 | `docusaurus/static/` | Static assets and custom-domain configuration |
 | `docusaurus/docusaurus.config.js` | Site configuration |

@@ -701,7 +701,7 @@ func problemLines(ws floorclient.Workspace, cw int) []string {
 
 	if strings.Contains(msg, "401") || strings.Contains(msg, "invalid authentication credentials") {
 		row("Likely cause", "The runner's short-lived Google credential expired.")
-		row("Fix", "bash bootstrap/seed/prepare.sh")
+		row("Fix", "bash bootstrap/prepare.sh")
 	}
 
 	return lines
@@ -994,7 +994,7 @@ func (m Model) progressLines(ws floorclient.Workspace, cw int) []string {
 				}
 
 				if strings.Contains(b.Message, "401") {
-					lines = append(lines, "      "+dim.Render("Fix: bash bootstrap/seed/prepare.sh"))
+					lines = append(lines, "      "+dim.Render("Fix: bash bootstrap/prepare.sh"))
 				}
 			}
 		}

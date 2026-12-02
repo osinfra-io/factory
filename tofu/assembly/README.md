@@ -53,7 +53,7 @@ The shared host and Factory workload project IDs both follow `factory-tfXXX-sb`:
 the team key is the prefix, and each project gets its own three random
 hexadecimal digits at apply time. Floor defines `us-east1` and `us-east4` regional workspaces
 for Sandbox, Non-Production, and Production. Include the matching
-[regional overlay](../../floor/config/floors/assembly-regional/) when bringing up
+[regional overlay](../../floor/config/assembly-regional/) when bringing up
 Non-Production or Production. Each overlay needs its own `bootstrap-<env>`
 namespace, runner credentials, `foundation-source`, and backend ConfigMaps.
 Its `assembly-<env>` dependency must publish `assembly-main-<env>` state

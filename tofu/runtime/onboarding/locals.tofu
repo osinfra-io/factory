@@ -6,7 +6,7 @@ locals {
       "istio.io/dataplane-mode" = "ambient"
     }
     cert-manager = {}
-    factory-istio-test = {
+    factory-factory-health = {
       "istio.io/dataplane-mode" = "ambient"
     }
     gatekeeper-system = {

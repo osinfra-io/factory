@@ -13,7 +13,7 @@ Update component version defaults directly in Factory's `tofu/modules/` tree. Do
 | --- | --- | --- | --- | --- |
 | cert-manager | `cert_manager_version` | `tofu/modules/kubernetes/cert-manager/regional/variables.tofu` | `cert-manager/cert-manager` | Strip leading `v` |
 | cert-manager istio-csr | `cert_manager_istio_csr_version` | `tofu/modules/kubernetes/cert-manager/regional/istio-csr/variables.tofu` | `cert-manager/istio-csr` | Strip leading `v` |
-| Istio | `istio_version` | `tofu/modules/kubernetes/istio/shared/versions.tofu` | `istio/istio` | Strip leading `v` |
+| Istio | `istio_version` | `tofu/modules/kubernetes/istio/regional/versions.tofu`, `tofu/modules/kubernetes/istio/regional/runtime/versions.tofu` | `istio/istio` | Strip leading `v` |
 | OPA Gatekeeper | `gatekeeper_version` | `tofu/modules/kubernetes/opa-gatekeeper/regional/variables.tofu` | `open-policy-agent/gatekeeper` | Keep leading `v` |
 
 ## Check versions
@@ -41,7 +41,8 @@ Run formatting on the changed files:
 tofu fmt -check \
   tofu/modules/kubernetes/cert-manager/regional/variables.tofu \
   tofu/modules/kubernetes/cert-manager/regional/istio-csr/variables.tofu \
-  tofu/modules/kubernetes/istio/shared/versions.tofu \
+  tofu/modules/kubernetes/istio/regional/versions.tofu \
+  tofu/modules/kubernetes/istio/regional/runtime/versions.tofu \
   tofu/modules/kubernetes/opa-gatekeeper/regional/variables.tofu
 ```
 
@@ -53,4 +54,4 @@ Run `tofu test` from each affected module root that has tests:
 (cd tofu/modules/kubernetes/opa-gatekeeper && tofu test)
 ```
 
-Only test modules whose defaults changed. These are mocked module tests; do not run the local Kubernetes integration stack for a version-only update. Review the diff to confirm it changes only intended defaults. Summarize changed variables with old and new values and report the checks performed.
+Only test modules whose defaults changed. These are mocked module tests; do not run the local Kubernetes test stack for a version-only update. Review the diff to confirm it changes only intended defaults. Summarize changed variables with old and new values and report the checks performed.

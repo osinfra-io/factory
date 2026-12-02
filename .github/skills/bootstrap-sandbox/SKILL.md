@@ -9,7 +9,7 @@ Use the local Factory Floor to bootstrap the first GCP Sandbox environment. Keep
 
 ## Preconditions
 
-- The Factory local integration stack is running and its Floor API is available. Follow `.github/skills/local-integration-testing/SKILL.md` to set it up.
+- The Factory local test stack is running and its Floor API is available. Follow `.github/skills/local-testing/SKILL.md` to set it up.
 - The currently checked-out Factory branch, including the bootstrap and Foundation source, is pushed so Flux can fetch it.
 - `gcloud auth login` and `gcloud auth application-default login` are current for an account that can read the Sandbox folder. Never print or store access tokens. If authentication fails, stop and have the user refresh credentials.
 - Use only the dedicated `docker-desktop` cluster. Never reset it during bootstrap.
@@ -21,7 +21,7 @@ The bootstrap uses cluster-local Terraform state and does not support surviving 
 From the Factory repository root, run:
 
 ```bash
-bash bootstrap/seed/prepare.sh
+bash bootstrap/prepare.sh
 ```
 
 Pass `non-production` or `production` to prepare that environment's `bootstrap-<environment>` namespace, seed, and Foundation stage instead; the stages, workspace names, and review process are the same with the environment in place of `sandbox`.
@@ -32,7 +32,7 @@ Expose the bootstrap namespace through the local Floor API:
 
 ```bash
 FLOOR_ADDITIONAL_NAMESPACES=bootstrap-sandbox \
-  tests/integration/floor/setup.sh
+  tests/floor/setup.sh
 ```
 
 This grants the API namespace-scoped access to bootstrap Terraform objects, not to Secrets. It does not register tools in Copilot or require a CLI extension.
@@ -42,15 +42,15 @@ This grants the API namespace-scoped access to bootstrap Terraform objects, not 
 For each stage (`bootstrap`, `foundation`, `assembly`, `assembly-us-east1`, `assembly-us-east4`, in order), run from the repository root:
 
 ```bash
-bootstrap/seed/review.sh <environment> <stage> --wait
-bootstrap/seed/approve.sh <environment> <stage> <plan-sha256-prefix>
+bootstrap/review.sh <environment> <stage> --wait
+bootstrap/approve.sh <environment> <stage> <plan-sha256-prefix>
 ```
 
 `review.sh` waits for the pending plan, verifies its readable Secret, and prints the revision, plan ID, hash and sanitized changes (it warns on deletes). `approve.sh` re-reads the plan, refuses to continue if the hash differs from the reviewed prefix, approves through Floor, and waits for the apply. Run `approve.sh` only after the user confirms the exact plan. These replace the manual query and approval steps below.
 
 ## Move the seed state off the cluster
 
-Once the seed is Ready, `bootstrap/seed/migrate-state.sh <environment>` copies its cluster-local state to the environment's GCS bucket (prefix `bootstrap`), re-encrypts it with the environment KMS key, and verifies a clean plan. It leaves the cluster Secret untouched. Switching the seed's Terraform object to the gcs backend is a separate reviewed change.
+Once the seed is Ready, `bootstrap/migrate-state.sh <environment>` copies its cluster-local state to the environment's GCS bucket (prefix `bootstrap`), re-encrypts it with the environment KMS key, and verifies a clean plan. It leaves the cluster Secret untouched. Switching the seed's Terraform object to the gcs backend is a separate reviewed change.
 
 ## Review and approve stages
 
@@ -59,10 +59,10 @@ Process stages in order: review and approve `bootstrap-sandbox` first, then `fou
 ```bash
 set -euo pipefail
 object=bootstrap-sandbox
-token_file=tests/integration/floor/.work/auth/visitor-token
+token_file=tests/floor/.work/auth/visitor-token
 test -s "$token_file" || { echo "Missing Floor visitor app password; check Floor setup." >&2; exit 1; }
 printf 'user = "floor-visitor:%s"\n' "$(cat "$token_file")" |
-  curl --config - --noproxy '*' --cacert tests/integration/istio/.work/gateway-localhost.crt \
+  curl --config - --noproxy '*' --cacert tests/istio/.work/gateway-localhost.crt \
     --fail --silent --show-error --max-time 15 \
     --header 'Accept: application/json, text/event-stream' \
     --header 'Content-Type: application/json' \
@@ -120,7 +120,7 @@ unset plan
 
 Review the listed changes and selected non-sensitive identifiers from this read. If more detail is needed, add a focused projection from the in-memory `$plan` before unsetting it; do not reread the plan Secret for initial review. Never dump the raw JSON plan into the conversation or read the binary plan, credential, or state Secrets. If the readable plan is missing or cannot be matched, stop.
 
-Present the workspace, revision, plan ID, and planned changes. After the user explicitly confirms that exact plan, repeat the read and check that the revision, plan ID, and readable plan hash are unchanged. Only then call Floor's `approve` MCP tool with the fully qualified `name` and exact `planId` using an authorized approver identity. If the tool is not connected in the CLI, use the same `tools/call` request pattern against the MCP endpoint with `floor-verify` and `tests/integration/floor/.work/auth/verify-token` from local Floor setup; never patch `spec.approvePlan` directly. After approval, wait for the workspace to report Ready, then repeat the workspace and plan-review procedure with `object=foundation-sandbox`.
+Present the workspace, revision, plan ID, and planned changes. After the user explicitly confirms that exact plan, repeat the read and check that the revision, plan ID, and readable plan hash are unchanged. Only then call Floor's `approve` MCP tool with the fully qualified `name` and exact `planId` using an authorized approver identity. If the tool is not connected in the CLI, use the same `tools/call` request pattern against the MCP endpoint with `floor-verify` and `tests/floor/.work/auth/verify-token` from local Floor setup; never patch `spec.approvePlan` directly. After approval, wait for the workspace to report Ready, then repeat the workspace and plan-review procedure with `object=foundation-sandbox`.
 
 Stop on plan errors, unexpected replacements or deletions, missing state, or an unexpected source revision. Do not repair state, import resources, or bypass a failed plan without explicit direction.
 

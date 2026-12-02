@@ -1,17 +1,8 @@
-data "terraform_remote_state" "global" {
+data "terraform_remote_state" "assembly" {
   backend = "gcs"
   config = {
     bucket = var.bucket
-    prefix = "runtime"
+    prefix = "assembly"
   }
-  workspace = local.terraform_remote_state_global_workspace
-}
-
-data "terraform_remote_state" "trust" {
-  backend = "gcs"
-  config = {
-    bucket = var.bucket
-    prefix = "runtime"
-  }
-  workspace = local.terraform_remote_state_trust_workspace
+  workspace = local.terraform_remote_state_assembly_workspace
 }

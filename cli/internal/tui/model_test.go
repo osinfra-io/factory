@@ -494,7 +494,7 @@ func TestFailedWorkspaceExplainsWhy(t *testing.T) {
 	m.pendingOnly = false
 
 	view := m.View()
-	for _, want := range []string{"Plan failed", "Error 401", "bootstrap/seed/prepare.sh"} {
+	for _, want := range []string{"Plan failed", "Error 401", "bootstrap/prepare.sh"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("failed workspace view is missing %q:\n%s", want, view)
 		}

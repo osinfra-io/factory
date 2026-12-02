@@ -19,7 +19,7 @@ Paths and commands in this file are relative to `docusaurus/`.
 - `docs/architecture/` contains pages for Foundation, Assembly, Runtime, and
   Floor.
 - `docs/local-development.md` describes the documentation site and local
-  integration workflow.
+  testing workflow.
 
 Use the architecture terms defined in
 `.github/instructions/factory.instructions.md` (relative to the repository root).

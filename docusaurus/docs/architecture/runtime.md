@@ -17,5 +17,5 @@ plans before applying.
 
 The Runtime root currently provisions clusters. It does not yet manage
 cluster services such as cert-manager, Istio, or OPA Gatekeeper, or workload
-routes. Reusable Kubernetes modules and the local integration stack are separate
+routes. Reusable Kubernetes modules and the local test stack are separate
 from this cloud Runtime deployment.

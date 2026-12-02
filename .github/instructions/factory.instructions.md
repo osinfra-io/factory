@@ -17,7 +17,10 @@ Factory is an open-source Infrastructure as Code factory. Its three layers are:
 ## Repository Layout
 
 - Reusable OpenTofu modules live under `tofu/modules/<domain>/<module>`.
-- Cross-component local integration tests and their scripts live under `tests/integration/`.
+- Deployable workload source and container build files live under `workloads/<workload>/`; Runtime deployment roots live under `tofu/runtime/`.
+- Group Runtime deployment stages by component; place dependent stages in subdirectories with their own state and ordered applies.
+- Name Runtime workspaces from their deployment path, omitting `regional`; prefix zonal workspaces with the zone and suffix all workspaces with the environment (for example, `runtime-sandbox` and `us-east1-b-runtime-istio-multicluster-sandbox`).
+- Cross-component local tests and their scripts live under `tests/`.
 - Copilot instructions and skills are maintained under `.github/`.
 - Ignore every `.terraform/` directory; it contains downloaded provider and module artifacts.
 
@@ -32,7 +35,7 @@ Factory is an open-source Infrastructure as Code factory. Its three layers are:
 ## Team Configuration
 
 - Use team tfvars as the source of truth for team-owned configuration across Foundation, Assembly, and Runtime.
-- Local integration tests must use the same team declarations and deployment code as the target environment. Do not copy team configuration into fixtures. Override only local execution details and disposable test identities.
+- Local tests must use the same team declarations and deployment code as the target environment. Do not copy team configuration into fixtures. Override only local execution details and disposable test identities.
 - Keep secrets and environment bootstrap inputs separate from team tfvars.
 
 ## OpenTofu Conventions
@@ -51,9 +54,7 @@ Modules follow this standard file layout:
 | `data.tofu` | Data sources |
 | `moved.tofu` | Resource address changes |
 
-Use local relative paths for dependencies between modules in this repository. When identical files are needed in sibling directories, keep one canonical copy in the nearest `shared/` directory and use relative symlinks.
-
-Floor is the exception: Flux Git source artifacts omit symlinks. Deployment-consumed files and directories must not be symlinks. Keep shared copies listed in `tests/check_shared_files.py`, edit their canonical sources, and regenerate them with `python3 tests/check_shared_files.py --sync`. The `shared-files` pre-commit hook checks synchronization and rejects file and directory symlinks throughout `tofu/`, excluding `tests/` and `.terraform/`; test fixtures may still use symlinks.
+Use local relative paths for dependencies between modules in this repository. Do not use symlinks; Flux Git source artifacts omit them. Prefer reusable modules where practical, and use regular files when separate files are needed.
 
 Keep all conditional logic, string transformations, and computed values in `locals.tofu`. The only inline exception is a single-function type conversion with no conditional or string logic, such as `toset(var.names)` or `jsonencode(var.config)`.
 
@@ -67,6 +68,8 @@ Ordering and formatting:
 - Use two-space indentation and run `tofu fmt`.
 
 Every variable must have a description and type. Mark secrets `sensitive = true` and validate constrained values. Every output must have a description and a name matching the exposed attribute.
+
+Declare provider sources without version constraints; manage provider selections through dependency lock files.
 
 Use `prevent_destroy = true` for critical resources in root configurations. Reusable child modules must not declare `prevent_destroy`; root configurations control destruction. Use `ignore_changes` only for externally managed fields. Prefer `enabled` over `count` for conditional resource creation when supported by the required OpenTofu version.
 

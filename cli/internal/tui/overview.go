@@ -198,7 +198,7 @@ func (m Model) tokenNote(ns string) string {
 
 	switch {
 	case left <= 0:
-		return "  " + lipgloss.NewStyle().Foreground(red).Render("token expired · bash bootstrap/seed/prepare.sh")
+		return "  " + lipgloss.NewStyle().Foreground(red).Render("token expired · bash bootstrap/prepare.sh")
 	case left < 15*time.Minute:
 		return "  " + lipgloss.NewStyle().Foreground(yellow).Render(fmt.Sprintf("token ~%dm left", int(left.Minutes())+1))
 	default:

@@ -199,16 +199,16 @@ teams = {
         }
 
         namespaces = {
-          istio-test = {
+          factory-health = {
             mesh_enabled = true
 
             route_auth_policies = {
-              istio-test = {
+              factory-health = {
                 mode = "browser"
 
                 public_paths = [
-                  "/istio-test/health",
-                  "/istio-test/metadata/*"
+                  "/factory-health/health",
+                  "/factory-health/metadata/*"
                 ]
 
                 required_groups = ["all"]
@@ -216,10 +216,10 @@ teams = {
             }
 
             routes = {
-              istio-test = {
-                path    = "/istio-test"
+              factory-health = {
+                path    = "/factory-health"
                 port    = 8080
-                service = "istio-test"
+                service = "factory-health"
               }
             }
           }

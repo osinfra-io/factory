@@ -21,17 +21,18 @@ workspaces.
 
 ## Code in this repository
 
-- `bootstrap/seed/` creates an environment's bootstrap project, state bucket,
+- `bootstrap/` creates an environment's bootstrap project, state bucket,
   KMS key, and runner identities. Its initial state is cluster-local.
 - `tofu/foundation/` creates configured team folders under an existing
   environment folder and publishes Foundation outputs.
 - `tofu/assembly/` contains the main and regional infrastructure roots.
 - `tofu/runtime/` creates GKE clusters from regional Assembly outputs.
 - `tofu/modules/` contains reusable Google Cloud and Kubernetes modules.
+- `workloads/` contains deployable workload source and container build files.
 - `floor/` contains the local Floor API and Flux configuration.
 - `cli/` contains a terminal interface for viewing workspaces and reviewing
   plans through Floor and the configured Kubernetes context.
-- `tests/integration/` contains the opt-in local Docker Desktop integration
+- `tests/` contains the opt-in local Docker Desktop test
   stack.
 
 ## Current implementation boundary

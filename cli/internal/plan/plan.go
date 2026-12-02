@@ -1,5 +1,5 @@
 // Package plan reads a workspace's pending plan from the cluster so it can
-// be reviewed before approval. It mirrors bootstrap/seed/review.sh: the
+// be reviewed before approval. It mirrors bootstrap/review.sh: the
 // readable plan Secret must belong to the Terraform object and match the
 // pending plan ID.
 package plan
@@ -233,7 +233,7 @@ func (r *Reader) kubectl(ctx context.Context, namespace string, args ...string) 
 const tokenLifetime = time.Hour
 
 // TokenExpiry estimates when the runner's Google access token in namespace
-// expires, from when bootstrap/seed/prepare.sh last wrote the Secret.
+// expires, from when bootstrap/prepare.sh last wrote the Secret.
 func (r *Reader) TokenExpiry(ctx context.Context, namespace string) (time.Time, error) {
 	out, err := r.kubectl(ctx, namespace, "get", "secret", "floor-bootstrap-auth",
 		"--output=jsonpath={.metadata.managedFields[?(@.manager==\"environment-bootstrap\")].time}")
