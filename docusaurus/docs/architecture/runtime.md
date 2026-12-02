@@ -5,17 +5,22 @@ description: Runtime's current GKE workspace scope and dependencies.
 
 # Runtime
 
-Runtime creates GKE clusters for the team locations requested in team
-configuration. Its OpenTofu root is `tofu/runtime/`. Each workspace owns one
-zone, named `<zone>-runtime-<environment>`, and reads that region's Assembly
-`runtime_networks` output.
+Runtime provides GKE clusters and workload capabilities for the locations
+requested in team configuration. The `tofu/runtime/` root defines a shared
+certificate authority for each environment. The separate
+`tofu/runtime/regional/` stage creates clusters per zone, reads that region's
+Assembly `runtime_networks` output, and uses workspaces named
+`<zone>-runtime-<environment>`.
 
-The Sandbox Floor configuration declares Runtime workspaces for
-`us-east1-b` and `us-east4-a`. These workspaces depend on their corresponding
-regional Assembly workspaces and require review and approval of their exact
-plans before applying.
+The checked-in Sandbox Floor configuration declares cluster workspaces for
+`us-east1-b` and `us-east4-a`, plus ordered Runtime stages for:
 
-The Runtime root currently provisions clusters. It does not yet manage
-cluster services such as cert-manager, Istio, or OPA Gatekeeper, or workload
-routes. Reusable Kubernetes modules and the local test stack are separate
-from this cloud Runtime deployment.
+- Cluster onboarding, cert-manager and istio-csr.
+- Istio, multicluster connectivity, and workload routing manifests.
+- OPA Gatekeeper, its constraint templates, and constraints.
+- agentgateway, authentik, OpenBao, and the factory-health workload.
+
+These stages use separate workspaces and state. Regional clusters depend on
+Assembly, and the Floor configuration declares dependencies between service
+stages. Plans require review and approval before applying; the configuration
+alone does not indicate whether a stage has been applied.
