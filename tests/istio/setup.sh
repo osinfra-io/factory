@@ -13,6 +13,7 @@ chmod 700 "${WORK_DIR}"
 
 readonly GATEWAY_API_VERSION="${GATEWAY_API_VERSION:-v1.4.0}"
 ensure_owned_resource namespace istio-ingress default
+kube get namespace istio-ingress >/dev/null
 ensure_owned_resource gateway gateway istio-ingress
 ensure_owned_resource secret gateway-localhost-tls istio-ingress
 
@@ -25,18 +26,11 @@ kube wait --for=condition=Established \
   crd/referencegrants.gateway.networking.k8s.io \
   --timeout=120s
 
-tofu_init "${LOCAL_DIR}/runtime" istio-runtime
+tofu_init "${LOCAL_DIR}/regional" istio-runtime
 assert_runtime_state_safe
 ensure_owned_resource namespace istio-system default
-kube apply --filename=- <<YAML
-apiVersion: v1
-kind: Namespace
-metadata:
-  labels:
-    local-gateway-stack-owner: ${OWNER_VALUE}
-  name: istio-system
-YAML
-tofu -chdir="${LOCAL_DIR}/runtime" apply -auto-approve
+kube get namespace istio-system >/dev/null
+tofu -chdir="${LOCAL_DIR}/regional" apply -auto-approve
 
 rm -f "${WORK_DIR}/gateway-localhost.key" "${WORK_DIR}/gateway-localhost.crt"
 openssl req \
@@ -66,4 +60,4 @@ kube rollout status daemonset/istio-cni-node --namespace=istio-system --timeout=
 kube rollout status daemonset/ztunnel --namespace=istio-system --timeout=180s
 kube wait --for=condition=Programmed gateway/gateway --namespace=istio-ingress --timeout=120s
 
-echo "Istio runtime is ready. Configure authentik, then run tests/istio/apply-auth.sh and apply-routes.sh."
+echo "Istio runtime is ready. Configure authentik and install agentgateway, then run tests/istio/apply-auth.sh and apply-routes.sh."

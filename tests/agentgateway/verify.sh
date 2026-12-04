@@ -2,7 +2,6 @@
 
 set -euo pipefail
 
-readonly OWNER_NAME="local-gateway-stack-owner"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 source "${SCRIPT_DIR}/../shared/cluster.sh"
@@ -12,43 +11,8 @@ fail() {
   exit 1
 }
 
-expect_status() {
-  local expected="$1"
-  local url="$2"
-  shift 2
-  local actual
-  actual="$(curl --noproxy '*' --connect-timeout 5 --max-time 15 \
-    --insecure --silent --show-error --output /dev/null \
-    --write-out '%{http_code}' "$@" "${url}")"
-  [ "${actual}" = "${expected}" ] || fail "${url} returned HTTP ${actual}; expected ${expected}"
-}
-
-wait_for_route_parent() {
-  local namespace="$1"
-  local route="$2"
-  local parent_name="$3"
-  local parent_namespace="$4"
-
-  for _ in $(seq 1 90); do
-    local parent_conditions
-    parent_conditions="$(kubectl get httproute "${route}" --namespace="${namespace}" \
-      --output=jsonpath="{range .status.parents[*]}{.parentRef.name}{'|'}{.parentRef.namespace}{'|'}{.conditions[?(@.type=='Accepted')].status}{'|'}{.conditions[?(@.type=='ResolvedRefs')].status}{'\\n'}{end}" \
-      2>/dev/null | awk -F'|' -v name="${parent_name}" -v ns="${parent_namespace}" \
-      -v route_ns="${namespace}" \
-      '$1 == name && ($2 == ns || ($2 == "" && ns == route_ns)) { print $3 "|" $4; exit }' || true)"
-    if [ "${parent_conditions}" = "True|True" ]; then
-      return
-    fi
-    sleep 2
-  done
-
-  kubectl get httproute "${route}" --namespace="${namespace}" --output=yaml >&2 || true
-  fail "HTTPRoute ${namespace}/${route} did not become Accepted and ResolvedRefs on ${parent_namespace}/${parent_name}"
-}
-
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner "${OWNER_NAME}" kube-system "${OWNER_VALUE}" ||
-  fail "cluster ownership marker does not match"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
 
 wait_for_route_parent agentgateway agentgateway-backend agentgateway-proxy agentgateway
 wait_for_route_parent agentgateway agentgateway-ingress gateway istio-ingress

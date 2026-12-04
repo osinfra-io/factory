@@ -19,45 +19,6 @@ module "authentik" {
   worker_resources_requests_memory = var.worker_resources_requests_memory
 }
 
-# Under the mesh's default-deny AuthorizationPolicy an ambient authentik would be unreachable.
-# Allow the ingress gateway to reach every authentik endpoint, since it is the identity provider.
-resource "kubernetes_manifest" "authentik_allow_gateway" {
-  for_each = local.instances
-
-  manifest = {
-    apiVersion = "security.istio.io/v1"
-    kind       = "AuthorizationPolicy"
-
-    metadata = {
-      name      = "authentik-allow-gateway"
-      namespace = local.namespace
-    }
-
-    spec = {
-      action = "ALLOW"
-      rules = [
-        {
-          from = [
-            {
-              source = {
-                namespaces = ["istio-ingress"]
-              }
-            }
-          ]
-        }
-      ]
-
-      selector = {
-        matchLabels = {
-          "app.kubernetes.io/component" = "server"
-          "app.kubernetes.io/instance"  = "authentik"
-          "app.kubernetes.io/name"      = "authentik"
-        }
-      }
-    }
-  }
-}
-
 resource "kubernetes_secret_v1" "authentik" {
   for_each = local.instances
 

@@ -820,7 +820,7 @@ spec:
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
-  path: ./tofu/runtime/agentgateway
+  path: ./tofu/runtime/agentgateway/regional
   planOnly: false
   runnerPodTemplate:
     spec:
@@ -865,7 +865,7 @@ spec:
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
-  path: ./tofu/runtime/agentgateway
+  path: ./tofu/runtime/agentgateway/regional
   planOnly: false
   runnerPodTemplate:
     spec:
@@ -1229,7 +1229,7 @@ spec:
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
-  path: ./tofu/runtime/agentgateway/manifests
+  path: ./tofu/runtime/agentgateway/regional/manifests
   planOnly: false
   runnerPodTemplate:
     spec:
@@ -1274,7 +1274,7 @@ spec:
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
-  path: ./tofu/runtime/agentgateway/manifests
+  path: ./tofu/runtime/agentgateway/regional/manifests
   planOnly: false
   runnerPodTemplate:
     spec:

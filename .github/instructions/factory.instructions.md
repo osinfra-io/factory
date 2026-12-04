@@ -20,7 +20,7 @@ Factory is an open-source Infrastructure as Code factory. Its three layers are:
 - Deployable workload source and container build files live under `workloads/<workload>/`; Runtime deployment roots live under `tofu/runtime/`.
 - Group Runtime deployment stages by component; place dependent stages in subdirectories with their own state and ordered applies.
 - Name Runtime workspaces from their deployment path, omitting `regional`; prefix zonal workspaces with the zone and suffix all workspaces with the environment (for example, `runtime-sandbox` and `us-east1-b-runtime-istio-multicluster-sandbox`).
-- Cross-component local tests and their scripts live under `tests/`.
+- Cross-component local tests and their scripts live under `tests/`. They are the fail-fast gate: cross-component changes should break there, on Docker Desktop, before they are pushed to a real Google environment.
 - Copilot instructions and skills are maintained under `.github/`.
 - Ignore every `.terraform/` directory; it contains downloaded provider and module artifacts.
 
@@ -30,6 +30,7 @@ Factory is an open-source Infrastructure as Code factory. Its three layers are:
 - Prefer simple, explicit, maintainable implementations.
 - Make focused changes and avoid speculative abstractions.
 - Do not add Datadog integrations to Factory.
+- Use shell for orchestration that mostly sequences CLIs, and Go (standard library only) for tooling that needs HTTP, JSON, parsing, or structured cleanup. Do not add Python; the only exception is `tofu/modules/kubernetes/authentik/tests/`, which executes authentik's Python expression policies as a pre-commit gate.
 - Use lowercase `authentik` and `agentgateway` in prose, headings, comments, and user-facing messages. Preserve exact casing in API names, code identifiers, and configured names.
 
 ## Team Configuration

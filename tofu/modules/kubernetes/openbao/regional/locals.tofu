@@ -22,9 +22,11 @@ locals {
       tlsDisable = var.tls_disable
     }
 
-    injector = {
-      enabled = true
-    }
+    injector = merge(
+      { enabled = true },
+      var.anti_affinity_enabled ? {} : { affinity = "" },
+      var.anti_affinity_enabled ? {} : { strategy = { type = "Recreate" } }
+    )
 
     server = {
       affinity = local.affinity

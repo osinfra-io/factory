@@ -1,6 +1,12 @@
 # Input Variables
 # https://opentofu.org/docs/language/values/variables
 
+variable "enabled" {
+  default     = true
+  description = "Whether onboarding resources are created"
+  type        = bool
+}
+
 variable "namespaces" {
   default     = {}
   description = "A map of namespaces with the Google service account bound as the namespace administrator and whether the namespace is enrolled in the ambient Istio mesh. A namespace-admin Role and RoleBinding are always created for the service account."
@@ -10,6 +16,15 @@ variable "namespaces" {
     google_service_account       = string
     istio_control_plane_clusters = optional(string)
     mesh_enabled                 = optional(bool, false)
+  }))
+}
+
+variable "platform_namespaces" {
+  default     = {}
+  description = "Additional platform namespaces and their labels and annotations, without GCP workload identities"
+  type = map(object({
+    annotations = optional(map(string))
+    labels      = optional(map(string), {})
   }))
 }
 

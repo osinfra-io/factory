@@ -162,6 +162,10 @@ resource "kubernetes_manifest" "authentik_outpost" {
 }
 
 # Only the agentgateway proxy may reach floor-api, which trusts the identity headers it forwards.
+resource "kubernetes_manifest" "floor_api_allow" {
+  manifest = local.kubernetes_manifest_floor_api_allow_manifest
+}
+
 resource "kubernetes_manifest" "floor_api_authorization" {
   manifest = local.kubernetes_manifest_floor_api_authorization_manifest
 }

@@ -47,13 +47,16 @@ fi
 "${SCRIPT_DIR}/shared/preflight.sh"
 
 # Kubernetes manifest providers need CRDs at plan time, so each component is a separate stage.
+"${SCRIPT_DIR}/onboarding/setup.sh"
+"${SCRIPT_DIR}/cert-manager/setup.sh"
+"${SCRIPT_DIR}/opa-gatekeeper/setup.sh"
 "${SCRIPT_DIR}/istio/setup.sh"
 "${SCRIPT_DIR}/factory-health/setup.sh"
 "${SCRIPT_DIR}/authentik/setup.sh"
+"${SCRIPT_DIR}/agentgateway/setup.sh"
 "${SCRIPT_DIR}/istio/apply-auth.sh"
 "${SCRIPT_DIR}/istio/apply-routes.sh"
-"${SCRIPT_DIR}/factory-health/apply-routes.sh"
-"${SCRIPT_DIR}/agentgateway/setup.sh"
+"${SCRIPT_DIR}/agentgateway/verify.sh"
 "${SCRIPT_DIR}/agent-substrate/setup.sh"
 "${SCRIPT_DIR}/kagent/setup.sh"
 "${SCRIPT_DIR}/openbao/setup.sh"

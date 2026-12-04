@@ -2,6 +2,7 @@
 # https://opentofu.org/docs/cli/commands/test
 
 mock_provider "helm" {}
+mock_provider "kubernetes" {}
 
 run "cloud_sql_defaults" {
   command = plan

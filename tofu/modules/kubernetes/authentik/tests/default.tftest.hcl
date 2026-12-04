@@ -5,6 +5,7 @@
 # https://opentofu.org/docs/cli/commands/test/#the-mock_provider-blocks
 
 mock_provider "helm" {}
+mock_provider "kubernetes" {}
 
 mock_provider "authentik" {
   # Authentik provider primary keys are numeric; the proxy and OAuth2 provider IDs are

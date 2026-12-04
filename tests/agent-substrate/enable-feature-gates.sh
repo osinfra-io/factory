@@ -33,7 +33,7 @@ cleanup() {
 trap cleanup EXIT
 docker cp "${node}:/etc/kubernetes/manifests/kube-apiserver.yaml" "${working_dir}/apiserver.yaml"
 docker cp "${node}:/var/lib/kubelet/config.yaml" "${working_dir}/kubelet.yaml"
-python3 "${SCRIPT_DIR}/feature_gate_config.py" \
+go run -C "${SCRIPT_DIR}/.." ./cmd/feature-gates \
   "${working_dir}/apiserver.yaml" "${working_dir}/kubelet.yaml" \
   "${working_dir}/apiserver-updated.yaml" "${working_dir}/kubelet-updated.yaml"
 

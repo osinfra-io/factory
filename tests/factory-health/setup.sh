@@ -11,6 +11,7 @@ source "${SCRIPT_DIR}/../shared/cluster.sh"
 
 assert_docker_desktop_kind_cluster
 assert_local_gateway_stack_owner
+require_local_owned_namespace factory-health
 mkdir -p "${WORK_DIR}/providers"
 chmod 700 "${WORK_DIR}"
 
@@ -31,6 +32,7 @@ ensure_owned namespace factory-health default
 ensure_owned configmap metadata-mock-content factory-health
 ensure_owned deployment metadata-mock factory-health
 ensure_owned service metadata-mock factory-health
+ensure_owned authorizationpolicy metadata-mock-allow-factory-health factory-health
 ensure_owned deployment factory-health factory-health
 ensure_owned service factory-health factory-health
 ensure_owned service factory-health-docker-desktop factory-health
@@ -51,10 +53,9 @@ metadata_mock_ip="$(kubectl get service metadata-mock --namespace=factory-health
 [ -n "${metadata_mock_ip}" ] || { echo "Metadata mock has no cluster IP" >&2; exit 1; }
 
 export TF_DATA_DIR="${WORK_DIR}/providers"
-tofu -chdir="${SCRIPT_DIR}/deployment" init -input=false -reconfigure \
+tofu -chdir="${SCRIPT_DIR}" init -input=false -reconfigure \
   -backend-config="path=${WORK_DIR}/factory-health.tfstate"
-tofu -chdir="${SCRIPT_DIR}/deployment" apply -auto-approve -input=false \
-  -var-file="${FACTORY_ROOT}/tofu/foundation/teams/factory.tfvars" \
+tofu -chdir="${SCRIPT_DIR}" apply -auto-approve -input=false \
   -var="metadata_host_ip=${metadata_mock_ip}"
 
 kubectl rollout restart deployment/factory-health --namespace=factory-health

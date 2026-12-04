@@ -2,7 +2,7 @@
 # https://opentofu.org/docs/language/values/variables
 
 variable "istio_version" {
-  default     = "1.31.3"
+  default     = "1.32.1"
   description = "The version to install, this is used for the chart as well as the image tag"
   type        = string
 }

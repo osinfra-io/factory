@@ -2,23 +2,24 @@
 # https://opentofu.org/docs/language/values/locals
 
 locals {
-  kubernetes_namespaces = {
-    for name, namespace in local.namespaces_with_platform : name => {
-      annotations = try(namespace.annotations, null)
-      labels      = namespace.mesh_enabled ? { "istio.io/dataplane-mode" = "ambient" } : {}
-    }
-  }
+  active_namespaces = var.enabled ? var.namespaces : {}
 
-  namespaces_with_platform = merge(
-    var.namespaces,
+  namespace_declarations = merge(
     {
-      "cert-manager"  = { mesh_enabled = false },
-      "istio-ingress" = { mesh_enabled = false },
-      "istio-system"  = { mesh_enabled = false }
+      for name, namespace in var.namespaces : name => {
+        annotations = namespace.annotations
+        labels      = namespace.mesh_enabled ? { "istio.io/dataplane-mode" = "ambient" } : {}
+      }
+    },
+    {
+      for name, namespace in var.platform_namespaces : name => {
+        annotations = namespace.annotations
+        labels      = namespace.labels
+      }
     }
   )
 
   workload_identity_service_account_names = {
-    for name, namespace in var.namespaces : name => "${name}-workload-identity-sa"
+    for name, namespace in local.active_namespaces : name => "${name}-workload-identity-sa"
   }
 }

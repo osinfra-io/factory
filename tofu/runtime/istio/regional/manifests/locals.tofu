@@ -1,84 +1,4 @@
 locals {
-  agentgateway_admin_allow_manifest = merge(local.agentgateway_admin_deny_manifest, {
-    metadata = {
-      name      = "agentgateway-admin-ingress"
-      namespace = local.agentgateway_namespace
-    }
-    spec = merge(local.agentgateway_admin_deny_manifest.spec, {
-      action = "ALLOW"
-      rules = [{
-        from = [{
-          source = {
-            principals = ["cluster.local/ns/istio-ingress/sa/gateway-istio"]
-          }
-        }]
-        to = [{
-          operation = {
-            ports = ["15000"]
-          }
-        }]
-      }]
-    })
-  })
-
-  agentgateway_admin_deny_manifest = {
-    apiVersion = "security.istio.io/v1"
-    kind       = "AuthorizationPolicy"
-    metadata = {
-      name      = "agentgateway-admin"
-      namespace = local.agentgateway_namespace
-    }
-    spec = {
-      action = "DENY"
-      rules = [{
-        from = [{
-          source = {
-            notPrincipals = ["cluster.local/ns/istio-ingress/sa/gateway-istio"]
-          }
-        }]
-        to = [{
-          operation = {
-            ports = ["15000"]
-          }
-        }]
-      }]
-      selector = {
-        matchLabels = {
-          "gateway.networking.k8s.io/gateway-name" = "agentgateway-proxy"
-        }
-      }
-    }
-  }
-
-  agentgateway_controller_allow_manifest = {
-    apiVersion = "security.istio.io/v1"
-    kind       = "AuthorizationPolicy"
-    metadata = {
-      name      = "agentgateway-controller-discovery"
-      namespace = local.agentgateway_namespace
-    }
-    spec = {
-      action = "ALLOW"
-      rules = [{
-        from = [{
-          source = {
-            principals = ["cluster.local/ns/${local.agentgateway_namespace}/sa/agentgateway-proxy"]
-          }
-        }]
-        to = [{
-          operation = {
-            ports = ["9978"]
-          }
-        }]
-      }]
-      selector = {
-        matchLabels = {
-          "app.kubernetes.io/name" = "agentgateway"
-        }
-      }
-    }
-  }
-
   agentgateway_hostname = local.global.agentgateway_hostname
 
   agentgateway_namespace = "agentgateway"
@@ -99,23 +19,6 @@ locals {
   }
 
   agentgateway_regional_hostname = "${local.location}.${local.agentgateway_hostname}"
-
-  agentgateway_routes = {
-    agentgateway-admin = {
-      backend_namespace = local.agentgateway_namespace
-      backend_port      = 15000
-      backend_service   = "agentgateway-proxy-admin"
-      host              = local.agentgateway_hostname
-      path              = "/"
-    }
-    "agentgateway-admin-${local.location}" = {
-      backend_namespace = local.agentgateway_namespace
-      backend_port      = 15000
-      backend_service   = "agentgateway-proxy-admin"
-      host              = local.agentgateway_regional_hostname
-      path              = "/"
-    }
-  }
 
   authentik_extension_provider_name = "authentik"
 
@@ -299,7 +202,7 @@ locals {
   }
 
   routes = merge(
-    local.agentgateway_routes,
+    module.agentgateway_admin.routes,
     local.authentik_routes,
     local.factory_health_routes,
     try(module.gateway_auth["this"].callback_routes, {}),

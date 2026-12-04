@@ -1,3 +1,13 @@
+module "agentgateway_admin" {
+  source = "../../../../modules/kubernetes/istio/regional/agentgateway-admin"
+
+  hostnames = {
+    agentgateway-admin                     = local.agentgateway_hostname
+    "agentgateway-admin-${local.location}" = local.agentgateway_regional_hostname
+  }
+  namespace = local.agentgateway_namespace
+}
+
 module "gateway_auth" {
   source = "../../../../modules/kubernetes/istio/regional/gateway-auth"
 
@@ -28,19 +38,19 @@ module "istio_manifests" {
 resource "kubernetes_manifest" "agentgateway_admin_allow" {
   for_each = local.instances
 
-  manifest = local.agentgateway_admin_allow_manifest
+  manifest = module.agentgateway_admin.allow_manifest
 }
 
 resource "kubernetes_manifest" "agentgateway_admin_authorization" {
   for_each = local.instances
 
-  manifest = local.agentgateway_admin_deny_manifest
+  manifest = module.agentgateway_admin.deny_manifest
 }
 
 resource "kubernetes_manifest" "agentgateway_controller_discovery" {
   for_each = local.instances
 
-  manifest = local.agentgateway_controller_allow_manifest
+  manifest = module.agentgateway_admin.controller_allow_manifest
 }
 
 resource "kubernetes_manifest" "gateway_auth_custom_authorization_policy" {
@@ -123,20 +133,18 @@ resource "kubernetes_service_v1" "agentgateway_admin" {
   for_each = local.instances
 
   metadata {
-    name      = "agentgateway-proxy-admin"
+    name      = module.agentgateway_admin.service_name
     namespace = local.agentgateway_namespace
   }
 
   spec {
     port {
       name        = "http-admin"
-      port        = 15000
-      target_port = 15000
+      port        = module.agentgateway_admin.service_port
+      target_port = module.agentgateway_admin.service_port
     }
 
-    selector = {
-      "gateway.networking.k8s.io/gateway-name" = "agentgateway-proxy"
-    }
-    type = "ClusterIP"
+    selector = module.agentgateway_admin.service_selector
+    type     = "ClusterIP"
   }
 }
