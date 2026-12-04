@@ -1,6 +1,6 @@
 # Local tests
 
-An opt-in developer test that runs authentik, Istio ambient, agentgateway, Agent Substrate, kagent, and OpenBao together on a dedicated Docker Desktop Kind cluster. It is not a CI gate; the module mock tests are run separately.
+The fail-fast gate for Factory: run cert-manager, OPA Gatekeeper, authentik, Istio ambient, agentgateway, Agent Substrate, kagent, OpenBao, and Floor together on a dedicated Docker Desktop Kind cluster so cross-component changes break here, before they are committed and pushed to the first real Google environment. It runs on a developer machine rather than in CI; the module mock tests and Go unit tests run separately under pre-commit.
 
 Factory composes its local modules, so everything cross-cutting lives here: the shared ingress gateway and TLS certificate, browser-auth policies and routes (rendered by the `gateway-auth` module), the diagnostic workload, the ownership marker, and the holistic verifiers.
 
@@ -8,13 +8,17 @@ Factory composes its local modules, so everything cross-cutting lives here: the 
 
 | Path | Purpose |
 | --- | --- |
-| `setup.sh`, `verify.sh` | Stack entry points: Istio → factory-health → authentik → agentgateway → Agent Substrate → kagent → OpenBao → Floor |
-| `shared/` | Preflight/ownership, cluster guards, and `hostnames.txt` |
-| `istio/`, `factory-health/`, `authentik/`, `agentgateway/`, `agent-substrate/`, `kagent/`, `openbao/` | Per-component fixtures with their own `setup.sh` and `verify.sh`; OpenBao also applies a local OIDC and team-policy configuration stage |
-| `verify/` | Holistic HTTP and runtime (fail-closed, admin denial, ztunnel mTLS) verifiers |
+| `setup.sh`, `verify.sh` | Stack entry points: onboarding → cert-manager → OPA Gatekeeper → Istio → factory-health → authentik → agentgateway → Agent Substrate → kagent → OpenBao → Floor |
+| `shared/` | Preflight/ownership and cluster guard shell helpers |
+| `cmd/`, `internal/` | Go module (`go run -C tests ./cmd/<tool>`) for the verifiers, authentik bootstrap wait, and feature-gate edits; `internal/local/hostnames.txt` is the hostname list and `internal/scripts/` holds Go tests that exercise the shell scripts |
+| `onboarding/`, `cert-manager/`, `opa-gatekeeper/`, `istio/`, `factory-health/`, `authentik/`, `agentgateway/`, `agent-substrate/`, `kagent/`, `openbao/`, `flux/` | Per-component fixtures; onboarding owns shared namespaces and OpenBao applies local OIDC and team-policy configuration |
 
 Fixtures use the modules in this repository directly, without release pins. Generated credentials and state live in ignored `.work/` directories while the fixture cluster is owned.
-The factory-health fixture builds `workloads/factory-health/`, deploys the same workload module as Runtime, and derives its route from the Factory team tfvars.
+The factory-health fixture builds `workloads/factory-health/`, deploys the same workload module as Runtime; the Istio manifests stage derives its route from the Factory team tfvars.
+
+Fixture stages follow their corresponding Runtime paths where applicable, including `onboarding/`, `cert-manager/regional/` and `regional/istio-csr/`, and `opa-gatekeeper/regional/`, `regional/templates/`, and `regional/constraints/`. Onboarding reuses the Kubernetes namespace portion of the GKE onboarding module without requiring GCP credentials. Fixtures reuse Runtime modules with local execution inputs; the cloud Runtime roots themselves depend on GCP and remote state. Local Istio uses cert-manager istio-csr with a disposable root CA; its private key and encrypted state are kept under `cert-manager/.work/`. The Istio manifests stage applies Runtime's mesh-wide default-deny, strict mTLS, and gateway policies through the shared module, and owns the agentgateway admin and factory-health routes; ambient workloads need their own allow policies. The shared agentgateway-admin module also allows the agentgateway proxy to reach the controller's xDS port, and local-only workloads (authentik's PostgreSQL, factory-health's metadata mock) get same-namespace allow policies from their fixtures. OPA Gatekeeper's constraints permit Docker Desktop's `kubeadm:cluster-admins` group to manage gateway policies. Routes that need rewrites or redirects stay in `istio/routes.yaml`. The OpenBao regional stage uses a local Istio route instead of Runtime's GKE ingress. Flux uses separate `flux/regional/` and `flux/regional/manifests/` stages; it has no Runtime stage yet. Floor, shared setup, and cross-component verification do not have corresponding Runtime stages. State and credentials are disposable and live under each component's `.work/` directory.
+
+Existing local fixtures from before the stage reorganization must be reset in Docker Desktop before setup; local state is not migrated.
 
 ## Usage
 
@@ -25,14 +29,14 @@ tests/verify.sh
 
 Before setup, set `TF_VAR_google_oauth_client_id` and `TF_VAR_google_oauth_client_secret`. The Google web client must allow `https://localhost/source/oauth/callback/google/`.
 
-On first setup, preflight checks that the `docker-desktop` Kind cluster has no non-system namespaces, Helm releases, or gateway/mesh CRDs, then records ownership automatically. If those checks pass, stale component `.work/` directories are removed before setup; this deletes local state and generated credentials, so provide OAuth variables again. Preflight preserves `.work/` on an already-owned cluster and refuses an unowned cluster that is not empty.
+On first setup, preflight checks that the `docker-desktop` Kind cluster has no non-system namespaces, Helm releases, or gateway, mesh, policy, or certificate CRDs, then records ownership automatically. If those checks pass, stale component `.work/` directories are removed before setup; this deletes local state and generated credentials, so provide OAuth variables again. Preflight preserves `.work` on an already-owned cluster and refuses an unowned cluster that is not empty.
 
 Component scripts can be rerun individually (for example `tests/authentik/setup.sh`) while iterating.
 Agent Substrate setup enables its required certificate feature gates on the dedicated single-node cluster; it can restart the node's kubelet and API server.
 
 Full teardown must be performed in the Docker Desktop application because WSL cannot reset its Kubernetes cluster. It removes all cluster resources, not just these fixtures. Use the `local-testing` skill.
 
-- The `floor` component installs the floor engine off the ambient mesh in `flux-system`: the Flux Operator, a `FluxInstance` running source, kustomize, and notification controllers, and tofu-controller with its Branch Planner scoped to the `floor-fixture` namespace. It deploys `floor-api`, the Go MCP server behind `floor.localhost`, as the only writer of plan approvals. The Floor config is reconciled from this repository's current branch, so push that branch before setup. Setup does not open a PR. After the local checks pass, `verify.sh` opens and squash-merges a PR in `osinfra-io/factory-floor-fixture`, using `gh` with permission to write contents and create, comment on, and merge PRs under the repository's normal rules.
+The `floor` component installs Flux through `tests/flux/setup.sh`, then installs tofu-controller with its Branch Planner off the ambient mesh in `flux-system`, scoped to the `floor-fixture` namespace. Flux runs source, kustomize, and notification controllers. Floor deploys `floor-api`, the Go MCP server behind `floor.localhost`, as the only writer of plan approvals. The Floor config is reconciled from this repository's current branch, so push that branch before setup. Setup does not open a PR. After the local checks pass, `verify.sh` opens and squash-merges a PR in `osinfra-io/factory-floor-fixture`, using `gh` with permission to write contents and create, comment on, and merge PRs under the repository's normal rules.
 
 Flux uses the reusable Flux Operator and instance modules. Its instance configures the Git source and Kustomization; by default it reads the public Factory repository without credentials. To use a GitHub App, install an app with Contents read-only and Metadata read-only access to the configuration repository. Install the Flux CLI and set these inputs before running `tests/setup.sh` or `tests/floor/setup.sh`:
 
@@ -84,6 +88,6 @@ See the `local-testing` skill for cluster ownership and manual Google sign-in re
 
 ## Hostnames and certificate
 
-`shared/hostnames.txt` is the single list of local gateway hosts. The gateway certificate's subject alternative names are generated from it (plus bare `localhost` for the Google OAuth callback), and the HTTP verifier's allowlist reads it. Adding a component host means editing this list and its route, with no change in any module repository.
+`internal/local/hostnames.txt` is the single list of local gateway hosts. The gateway certificate's subject alternative names are generated from it (plus bare `localhost` for the Google OAuth callback), and the HTTP verifier's allowlist reads it. Adding a component host means editing this list and its route, with no change in any module repository.
 
 A wildcard `*.localhost` SAN was not used because browsers may reject wildcards directly under a single-label TLD.

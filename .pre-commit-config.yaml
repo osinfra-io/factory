@@ -39,6 +39,22 @@ repos:
       - id: tofu-test
         verbose: true
 
+  - repo: https://github.com/golangci/golangci-lint
+    rev: 49ff9b7f5e2eca29d113af14fbf722b87b22b50a # frozen: v2.15.0
+    hooks:
+      - id: golangci-lint-full
+        name: golangci-lint (bootstrap)
+        entry: bash -c 'cd bootstrap && golangci-lint run'
+        files: ^bootstrap/
+      - id: golangci-lint-full
+        name: golangci-lint (cli)
+        entry: bash -c 'cd cli && golangci-lint run'
+        files: ^cli/
+      - id: golangci-lint-full
+        name: golangci-lint (tests)
+        entry: bash -c 'cd tests && golangci-lint run'
+        files: ^tests/
+
   - repo: local
     hooks:
       - id: regal-lint
@@ -46,4 +62,25 @@ repos:
         entry: regal lint tofu/modules/kubernetes/opa-gatekeeper/regional/templates
         language: system  # requires regal to be installed locally (see StyraInc/setup-regal in CI)
         files: ^tofu/modules/kubernetes/opa-gatekeeper/regional/templates/.*\.rego$
+        pass_filenames: false
+
+      - id: authentik-policy-tests
+        name: authentik expression policy tests
+        entry: python3 -m unittest discover -s tofu/modules/kubernetes/authentik/tests -p 'test_*.py'
+        language: system
+        files: ^tofu/modules/kubernetes/authentik/(config/locals\.tofu|tests/test_.*\.py)$
+        pass_filenames: false
+
+      - id: go-tests
+        name: go tests
+        entry: bash -c 'cd tests && go test ./...'
+        language: system
+        files: ^tests/.*\.go$|^tests/go\.mod$
+        pass_filenames: false
+
+      - id: go-bootstrap-tests
+        name: go bootstrap tests
+        entry: bash -c 'cd bootstrap && go test ./...'
+        language: system
+        files: ^bootstrap/.*\.go$|^bootstrap/go\.mod$
         pass_filenames: false

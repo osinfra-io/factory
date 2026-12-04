@@ -2,7 +2,6 @@
 
 set -euo pipefail
 
-readonly OWNER_NAME="local-gateway-stack-owner"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 source "${SCRIPT_DIR}/../shared/cluster.sh"
@@ -12,9 +11,8 @@ fail() {
   exit 1
 }
 
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner "${OWNER_NAME}" kube-system "${OWNER_VALUE}" ||
-  fail "cluster ownership marker does not match"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
 
 kubectl rollout status statefulset/postgresql --namespace=ate-system --timeout=180s
 

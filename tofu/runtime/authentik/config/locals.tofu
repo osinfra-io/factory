@@ -26,7 +26,7 @@ locals {
       factory-health = {
         groups      = ["all"]
         host        = "https://${local.team_hostname}"
-        icon        = "https://docs.osinfra.io/img/authentik/applications/istio.svg"
+        icon        = "https://docs.osinfra.io/img/mirko-transparent.png"
         launch_url  = "https://${local.team_hostname}/factory-health/auth"
         name        = "factory-health"
         policy_name = "${var.team}-browser-access"

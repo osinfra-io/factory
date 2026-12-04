@@ -3,7 +3,7 @@
 
 variable "anti_affinity_enabled" {
   default     = true
-  description = "Require OpenBao server pods to schedule on different nodes; disable only for single-node fixtures"
+  description = "Require OpenBao server and injector pods to schedule on different nodes; disable only for single-node fixtures"
   type        = bool
 }
 
@@ -49,7 +49,7 @@ variable "namespace" {
 }
 
 variable "openbao_version" {
-  default     = "0.27.0"
+  default     = "0.30.8"
   description = "OpenBao Helm chart version"
   type        = string
 }

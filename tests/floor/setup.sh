@@ -7,7 +7,6 @@ readonly SCRIPT_DIR
 FACTORY_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 readonly FACTORY_ROOT
 readonly WORK_DIR="${SCRIPT_DIR}/.work"
-readonly OWNER_NAME="local-gateway-stack-owner"
 readonly FIXTURE_NAMESPACE="floor-fixture"
 readonly PASSPHRASE_FILE="${WORK_DIR}/state-passphrase"
 readonly TOKEN_FILE="${WORK_DIR}/github-token"
@@ -16,6 +15,7 @@ readonly VISITOR_TOKEN_FILE="${WORK_DIR}/auth/visitor-token"
 readonly FLOOR_REPO_DIR="${FLOOR_REPO_DIR:-${SCRIPT_DIR}/../../floor/api}"
 readonly AUTHENTIK_BOOTSTRAP_FILE="${SCRIPT_DIR}/../authentik/.work/config/bootstrap.tfvars.json"
 source "${SCRIPT_DIR}/../shared/cluster.sh"
+source "${SCRIPT_DIR}/../shared/state.sh"
 
 fail() {
   echo "floor local setup: $*" >&2
@@ -48,7 +48,7 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "required command '$1' was not found"
 }
 
-for command_name in docker kubectl helm tofu gh jq openssl python3 git; do
+for command_name in docker kubectl helm tofu gh jq openssl git; do
   require_command "${command_name}"
 done
 
@@ -57,39 +57,10 @@ FLOOR_CONFIG_REPO="${FLOOR_CONFIG_REPO:-https://github.com/osinfra-io/factory}"
 FLOOR_CONFIG_REF="${FLOOR_CONFIG_REF:-$(git -C "${FACTORY_ROOT}" branch --show-current)}"
 [ -n "${FLOOR_CONFIG_REF}" ] || fail "set FLOOR_CONFIG_REF when the Factory checkout has no current branch"
 export FLOOR_CONFIG_REPO FLOOR_CONFIG_REF
-export TF_VAR_flux_sync_ref="refs/heads/${FLOOR_CONFIG_REF}"
-export TF_VAR_flux_sync_url="${FLOOR_CONFIG_REPO}"
 
 docker info >/dev/null 2>&1 || fail "Docker daemon is not available"
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner "${OWNER_NAME}" kube-system "${OWNER_VALUE}" ||
-  fail "initialize the dedicated local gateway stack through preflight before setup"
-
-if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ]; then
-  [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ] &&
-    [ -n "${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}" ] &&
-    [ -n "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ] ||
-    fail "set all of FLOOR_GITHUB_APP_CLIENT_ID, FLOOR_GITHUB_APP_INSTALLATION_OWNER, and FLOOR_GITHUB_APP_PRIVATE_KEY_FILE"
-  [ -r "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ] && [ -s "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ] ||
-    fail "the GitHub App private key file is missing or unreadable"
-  require_command flux
-  FLOOR_GITHUB_APP_SECRET="${FLOOR_GITHUB_APP_SECRET:-flux-github-app}"
-elif [ -n "${FLOOR_GITHUB_APP_SECRET:-}" ]; then
-  kubectl get secret "${FLOOR_GITHUB_APP_SECRET}" --namespace=flux-system >/dev/null ||
-    fail "GitHub App secret ${FLOOR_GITHUB_APP_SECRET} is missing from flux-system"
-fi
-
-if [ -n "${FLOOR_GITHUB_APP_SECRET:-}" ]; then
-  export TF_VAR_flux_github_app_secret_name="${FLOOR_GITHUB_APP_SECRET}"
-else
-  unset TF_VAR_flux_github_app_secret_name
-fi
-
-if helm status flux-operator --namespace=flux-system >/dev/null 2>&1 &&
-  ! tofu_stage engine state list 2>/dev/null |
-    grep --fixed-strings --line-regexp --quiet 'module.flux_operator.helm_release.flux_operator'; then
-  fail "Helm release 'flux-operator' exists but is not in engine state; explicitly import/adopt it before setup"
-fi
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
 
 mkdir -p "${WORK_DIR}"
 
@@ -142,17 +113,9 @@ rm -f -- "${encryption_file}"
 trap - EXIT
 
 tofu_stage engine init -reconfigure -backend-config="path=${WORK_DIR}/engine.tfstate" -input=false
-# The FluxInstance manifest needs its CRD at plan time, so install the Flux Operator chart first.
-tofu_stage engine apply -auto-approve -input=false -target=module.flux_operator
+assert_default_workspace engine
 
-if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ]; then
-  flux create secret githubapp "${FLOOR_GITHUB_APP_SECRET}" \
-    --context=docker-desktop --namespace=flux-system \
-    --app-client-id="${FLOOR_GITHUB_APP_CLIENT_ID}" \
-    --app-installation-owner="${FLOOR_GITHUB_APP_INSTALLATION_OWNER}" \
-    --app-private-key="${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ||
-    fail "could not create the Flux GitHub App secret"
-fi
+"${SCRIPT_DIR}/../flux/setup.sh"
 
 # The Branch Planner reads pull requests and writes plan comments with this token.
 kubectl create secret generic branch-planner-token \
@@ -183,8 +146,7 @@ rm -f "${WORK_DIR}/floor-api.tar"
 [ -s "${AUTHENTIK_BOOTSTRAP_FILE}" ] ||
   fail "the authentik stage must run before floor; ${AUTHENTIK_BOOTSTRAP_FILE} is missing"
 
-TF_VAR_authentik_token="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["authentik_token"])' \
-  "${AUTHENTIK_BOOTSTRAP_FILE}")"
+TF_VAR_authentik_token="$(jq --raw-output '.authentik_token' "${AUTHENTIK_BOOTSTRAP_FILE}")"
 export TF_VAR_authentik_token
 
 mkdir -p "${WORK_DIR}/auth"

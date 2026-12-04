@@ -61,13 +61,14 @@ require_owner() {
 assert_runtime_state_safe() {
   if kube get namespace istio-system >/dev/null 2>&1; then
     local state_file="${1:-${WORK_DIR}/istio-runtime.tfstate}"
-    local state_list release helm_name chart_name address state_version release_metadata namespace_owner
+    local state_list release helm_name chart_name address state_version release_metadata namespace_owner installed_releases existing
     local -a releases=(base cni istiod ztunnel)
 
-    [ -f "${state_file}" ] ||
-      die "Existing Istio namespace has no local fixture state; explicit adoption is required"
-    state_list="$(tofu -chdir="${LOCAL_DIR}/runtime" state list)" ||
-      die "Existing Istio namespace has unreadable local fixture state; explicit adoption is required"
+    state_list=""
+    if [ -e "${state_file}" ] || [ -L "${state_file}" ]; then
+      state_list="$(tofu -chdir="${LOCAL_DIR}/regional" state list)" ||
+        die "Existing Istio namespace has unreadable local fixture state; explicit adoption is required"
+    fi
 
     if [ -z "${state_list}" ]; then
       namespace_owner="$(kube get namespace istio-system \
@@ -75,10 +76,14 @@ assert_runtime_state_safe() {
         die "Cannot verify ownership of the retained Istio namespace"
       [ "${namespace_owner}" = "${OWNER_VALUE}" ] ||
         die "Existing Istio namespace has empty fixture state and is not fixture-owned"
-      [ -z "$(helm list --kube-context=docker-desktop --namespace=istio-system --all --short)" ] ||
+      installed_releases="$(helm list --kube-context=docker-desktop --namespace=istio-system --deployed --failed --pending --superseded --uninstalled --uninstalling --short)" ||
+        die "Cannot inspect Helm releases in the retained Istio namespace"
+      [ -z "${installed_releases}" ] ||
         die "Existing Istio namespace contains releases outside local fixture state"
       for address in deployment/istiod daemonset/istio-cni-node daemonset/ztunnel; do
-        if kube get "${address}" --namespace=istio-system >/dev/null 2>&1; then
+        existing="$(kube get "${address}" --namespace=istio-system --ignore-not-found --output=name)" ||
+          die "Cannot inspect ${address} in the retained Istio namespace"
+        if [ -n "${existing}" ]; then
           die "Existing Istio namespace contains ${address} outside local fixture state"
         fi
       done
@@ -96,7 +101,7 @@ assert_runtime_state_safe() {
         helm_name="istio-cni"
       fi
 
-      state_version="$(tofu -chdir="${LOCAL_DIR}/runtime" state show -no-color "${address}" |
+      state_version="$(tofu -chdir="${LOCAL_DIR}/regional" state show -no-color "${address}" |
         awk '$1 == "version" && $2 == "=" { gsub(/"/, "", $3); print $3; exit }')"
       [ -n "${state_version}" ] ||
         die "Local fixture state has no recorded chart version for ${release}; explicit adoption is required"
@@ -106,14 +111,9 @@ assert_runtime_state_safe() {
         --namespace=istio-system \
         --output=json)" ||
         die "Cannot verify the installed Helm release ${helm_name}; explicit adoption is required"
-      python3 -c '
-import json
-import sys
-
-metadata = json.load(sys.stdin)
-expected = {"name": sys.argv[1], "chart": sys.argv[2], "version": sys.argv[3], "status": "deployed"}
-sys.exit(0 if all(metadata.get(key) == value for key, value in expected.items()) else 1)
-' "${helm_name}" "${chart_name}" "${state_version}" <<<"${release_metadata}" ||
+      jq --exit-status --arg name "${helm_name}" --arg chart "${chart_name}" --arg version "${state_version}" \
+        '.name == $name and .chart == $chart and .version == $version and .status == "deployed"' \
+        <<<"${release_metadata}" >/dev/null ||
         die "Installed Helm release ${helm_name} does not match local fixture state; explicit adoption is required"
     done
   fi
@@ -141,7 +141,7 @@ ensure_auth_resources_safe() {
     "envoyfilters.networking.istio.io gateway-authentik-inbound-header-strip"
   )
 
-  for key in diagnostic agentgateway agentgateway_ui agentgateway_api agentgateway_config floor kagent; do
+  for key in agentgateway diagnostic floor kagent; do
     policy_name="$(auth_policy_name "${key}")"
     resources+=("authorizationpolicies.security.istio.io ${policy_name}")
   done
@@ -156,9 +156,36 @@ ensure_auth_resources_safe() {
   done
 }
 
+manifest_state_addresses() {
+  local state="${1:-${WORK_DIR}/browser-auth.tfstate}" directory
+
+  if [ ! -e "${state}" ] && [ ! -L "${state}" ]; then
+    directory="$(dirname "${state}")"
+    [ -d "${directory}" ] && [ -r "${directory}" ] && [ -x "${directory}" ] ||
+      die "Cannot inspect Istio manifests state directory"
+    return
+  fi
+
+  tofu -chdir="${LOCAL_DIR}/regional/manifests" state list ||
+    die "Cannot inspect Istio manifests state"
+}
+
+ensure_manifest_state_or_absent() {
+  local addresses="$1" address="$2" kind="$3" name="$4" namespace="$5" existing
+
+  if grep --fixed-strings --line-regexp --quiet -- "${address}" <<<"${addresses}"; then
+    return
+  fi
+
+  existing="$(kube get "${kind}" "${name}" --namespace="${namespace}" --ignore-not-found --output=name)" ||
+    die "Cannot inspect ${kind} ${namespace}/${name}"
+  [ -z "${existing}" ] ||
+    die "Existing ${kind} ${namespace}/${name} is not in the Istio manifests state; refusing to adopt it"
+}
+
 require_local_tools() {
   local tool
-  for tool in curl docker helm kubectl openssl python3 tofu; do
+  for tool in curl docker helm jq kubectl openssl tofu; do
     command -v "${tool}" >/dev/null 2>&1 || die "Required command not found: ${tool}"
   done
 }

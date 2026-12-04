@@ -1,3 +1,9 @@
+module "http_routes" {
+  source = "../http-routes"
+
+  routes = var.routes
+}
+
 # Kubernetes Manifest Resource
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/manifest
 
@@ -119,51 +125,7 @@ resource "kubernetes_manifest" "istio_gateway_authorization_policy" {
 resource "kubernetes_manifest" "istio_http_routes" {
   for_each = var.routes
 
-  manifest = {
-    apiVersion = "gateway.networking.k8s.io/v1"
-    kind       = "HTTPRoute"
-
-    metadata = {
-      name      = each.key
-      namespace = each.value.backend_namespace
-    }
-
-    spec = {
-      hostnames = [
-        each.value.host
-      ]
-
-      parentRefs = [
-        {
-          group     = "gateway.networking.k8s.io"
-          kind      = "Gateway"
-          name      = "gateway"
-          namespace = "istio-ingress"
-        }
-      ]
-
-      rules = [
-        {
-          backendRefs = [
-            {
-              name      = each.value.backend_service
-              namespace = each.value.backend_namespace
-              port      = each.value.backend_port
-            }
-          ]
-
-          matches = [
-            {
-              path = {
-                type  = "PathPrefix"
-                value = each.value.path
-              }
-            }
-          ]
-        }
-      ]
-    }
-  }
+  manifest = module.http_routes.manifests[each.key]
 }
 
 resource "kubernetes_manifest" "istio_kubernetes_default_destination_rule" {

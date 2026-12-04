@@ -1,0 +1,2 @@
+args:
+  - -var-file=../../../../tofu/foundation/teams/factory.tfvars

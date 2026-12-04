@@ -8,7 +8,7 @@ require_local_tools
 require_docker_desktop
 require_owner
 
-python3 "${LOCAL_DIR}/verify-auth-filters.py"
+go run -C "${LOCAL_DIR}/.." ./cmd/verify-auth-filters
 
 kube wait --for=condition=Programmed gateway/gateway --namespace=istio-ingress --timeout=120s
 for route in authentik authentik-google-callback authentik-outpost; do

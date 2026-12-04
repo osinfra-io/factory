@@ -2,6 +2,7 @@
 # https://opentofu.org/docs/cli/commands/test
 
 mock_provider "helm" {}
+mock_provider "kubernetes" {}
 mock_provider "authentik" {
   mock_resource "authentik_application" {
     defaults = {

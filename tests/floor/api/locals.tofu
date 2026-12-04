@@ -6,6 +6,32 @@
 locals {
   additional_namespaces = join(",", sort(tolist(var.additional_namespaces)))
 
+  kubernetes_manifest_floor_api_allow_manifest = {
+    apiVersion = "security.istio.io/v1"
+    kind       = "AuthorizationPolicy"
+    metadata = {
+      name      = "floor-api-allow-gateway"
+      namespace = var.namespace
+    }
+    spec = {
+      action = "ALLOW"
+      rules = [
+        {
+          from = [
+            {
+              source = {
+                principals = [var.gateway_principal]
+              }
+            }
+          ]
+        }
+      ]
+      selector = {
+        matchLabels = local.selector_labels
+      }
+    }
+  }
+
   kubernetes_manifest_floor_api_authorization_manifest = {
     apiVersion = "security.istio.io/v1"
     kind       = "AuthorizationPolicy"

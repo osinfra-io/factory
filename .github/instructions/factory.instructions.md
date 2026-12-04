@@ -20,16 +20,18 @@ Factory is an open-source Infrastructure as Code factory. Its three layers are:
 - Deployable workload source and container build files live under `workloads/<workload>/`; Runtime deployment roots live under `tofu/runtime/`.
 - Group Runtime deployment stages by component; place dependent stages in subdirectories with their own state and ordered applies.
 - Name Runtime workspaces from their deployment path, omitting `regional`; prefix zonal workspaces with the zone and suffix all workspaces with the environment (for example, `runtime-sandbox` and `us-east1-b-runtime-istio-multicluster-sandbox`).
-- Cross-component local tests and their scripts live under `tests/`.
+- Cross-component local tests and their scripts live under `tests/`. They are the fail-fast gate: cross-component changes should break there, on Docker Desktop, before they are pushed to a real Google environment.
 - Copilot instructions and skills are maintained under `.github/`.
 - Ignore every `.terraform/` directory; it contains downloaded provider and module artifacts.
 
 ## Engineering Principles
 
 - Build a clear reference architecture, not a production system whose deployed behavior must be preserved at all costs.
+- Existing deployed state is disposable. Do not request or add `moved` blocks, imports, or state-migration steps to preserve resources across refactors; environments are rebuilt from the code. Add `moved.tofu` only when a change is specifically about renaming addresses in an environment that will not be rebuilt.
 - Prefer simple, explicit, maintainable implementations.
 - Make focused changes and avoid speculative abstractions.
 - Do not add Datadog integrations to Factory.
+- Use shell for orchestration that mostly sequences CLIs, and Go (standard library only) for tooling that needs HTTP, JSON, parsing, or structured cleanup. Do not add Python; the only exception is `tofu/modules/kubernetes/authentik/tests/`, which executes authentik's Python expression policies as a pre-commit gate.
 - Use lowercase `authentik` and `agentgateway` in prose, headings, comments, and user-facing messages. Preserve exact casing in API names, code identifiers, and configured names.
 
 ## Team Configuration
@@ -90,6 +92,8 @@ For suites requiring a workspace or CLI arguments, use a `.tofu-test.yaml` in th
 The Copilot session-start hook in `.github/hooks/pre-commit.json` runs `pre-commit autoupdate --freeze` from the repository root when a session starts or resumes. It may modify `.pre-commit-config.yaml`; do not repeat the update manually if the hook succeeded. If the hook did not run or failed, run the update before the first full pre-commit run.
 
 Run `pre-commit run -a` from the repository root before committing. Hooks may fix files automatically and report a failed run because files changed. Review those changes, address any remaining failures, and rerun until all hooks pass. Preserve unrelated work and include reviewed hook revision updates and automatic fixes with the task's commit.
+
+Code under `tests/` and `bootstrap/` runs only against local Docker Desktop fixtures and disposable bootstrap identities. Do not flag or harden local-only behavior there, such as `InsecureSkipVerify` against the self-signed fixture certificate, as a production security finding.
 
 Do not disable hooks or weaken assertions to get a passing run. Any necessary scanner skip must identify the check and give a verified reason; do not invent a justification.
 

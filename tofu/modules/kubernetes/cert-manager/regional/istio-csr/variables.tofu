@@ -13,8 +13,15 @@ variable "chart_repository" {
   type        = string
 }
 
+variable "cluster_id" {
+  default     = null
+  description = "Explicit Istio cluster ID; when null it is derived from cluster_prefix and the workspace"
+  type        = string
+}
+
 variable "cluster_prefix" {
-  description = "Prefix for your cluster name, region, and zone (if applicable) will be added to the end of the cluster name"
+  default     = null
+  description = "Prefix for the derived cluster ID; the workspace region, zone (if applicable), and environment are appended"
   type        = string
 }
 

@@ -1,3 +1,0 @@
-locals {
-  stage = "agentgateway"
-}

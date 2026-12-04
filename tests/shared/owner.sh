@@ -10,3 +10,7 @@ readonly OWNER_CONFIGMAP="local-gateway-stack-owner"
 readonly OWNER_NAMESPACE="kube-system"
 # shellcheck disable=SC2034
 readonly OWNER_VALUE="osinfra-local-gateway-stack"
+
+# Components with a .work directory, in setup order.
+# shellcheck disable=SC2034
+readonly COMPONENTS="onboarding cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao flux floor"
