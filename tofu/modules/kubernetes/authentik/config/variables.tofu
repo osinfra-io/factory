@@ -233,6 +233,23 @@ variable "google_oauth_client_secret" {
   type        = string
 }
 
+variable "flux_additional_redirect_uris" {
+  default     = []
+  description = "Additional exact OAuth2 callback URLs for location-specific Flux Web UI hostnames"
+  type        = set(string)
+
+  validation {
+    condition = length(var.flux_additional_redirect_uris) == 0 ? true : (
+      var.flux_hostname != null &&
+      alltrue([
+        for uri in var.flux_additional_redirect_uris :
+        can(regex("^https://[a-z0-9.-]+/oauth2/callback$", uri))
+      ])
+    )
+    error_message = "Additional Flux redirect URIs must be unique HTTPS /oauth2/callback URLs and require a Flux hostname."
+  }
+}
+
 variable "flux_application_icon" {
   default     = null
   description = "Optional icon URL for the Flux Web UI application"

@@ -364,13 +364,20 @@ locals {
 
   flux_oidc_enabled = var.flux_hostname != null
 
-  flux_redirect_uris = local.flux_oidc_enabled ? [
-    {
+  flux_redirect_uris = local.flux_oidc_enabled ? concat(
+    [{
       matching_mode     = "strict"
       redirect_uri_type = "authorization"
-      url               = "https://${var.flux_hostname}/callback"
-    },
-  ] : []
+      url               = "https://${var.flux_hostname}/oauth2/callback"
+    }],
+    [
+      for uri in var.flux_additional_redirect_uris : {
+        matching_mode     = "strict"
+        redirect_uri_type = "authorization"
+        url               = uri
+      }
+    ],
+  ) : []
 
   # Per-provider issuer mode: the issuer and JWKS live under the application slug.
   # https://docs.goauthentik.io/add-secure-apps/providers/oauth2

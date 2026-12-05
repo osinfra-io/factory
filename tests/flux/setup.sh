@@ -56,8 +56,15 @@ fi
 AUTHENTIK_CONFIG_DIR="${SCRIPT_DIR}/../authentik/config"
 AUTHENTIK_CONFIG_STATE="${SCRIPT_DIR}/../authentik/.work/config/terraform.tfstate"
 if [ -f "${AUTHENTIK_CONFIG_STATE}" ]; then
+  AUTHENTIK_CA_FILE="${SCRIPT_DIR}/../istio/.work/gateway-localhost.crt"
+  [ -s "${AUTHENTIK_CA_FILE}" ] || fail "the local gateway certificate is missing; run tests/istio/setup.sh first"
   AUTHENTIK_OUTPUTS="$(tofu -chdir="${AUTHENTIK_CONFIG_DIR}" output -state="${AUTHENTIK_CONFIG_STATE}" -json)"
+  AUTHENTIK_GATEWAY_IP="$(kubectl get service gateway --namespace=istio-ingress --output=jsonpath='{.spec.clusterIP}')"
+  [ -n "${AUTHENTIK_GATEWAY_IP}" ] || fail "the local Istio gateway ClusterIP is missing"
   export TF_VAR_flux_oauth2_enabled="true"
+  TF_VAR_flux_oauth2_authentik_ca_certificate="$(cat "${AUTHENTIK_CA_FILE}")"
+  export TF_VAR_flux_oauth2_authentik_ca_certificate
+  export TF_VAR_flux_oauth2_host_alias_ip="${AUTHENTIK_GATEWAY_IP}"
   FLUX_OAUTH2_CLIENT_ID="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_id.value')"
   FLUX_OAUTH2_CLIENT_SECRET="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_secret.value')"
   FLUX_OAUTH2_ISSUER_URL="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_issuer_url.value')"

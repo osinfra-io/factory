@@ -31,14 +31,15 @@ locals {
         name        = "factory-health"
         policy_name = "${var.team}-browser-access"
       }
-      flux = {
+      flux-browser = {
         groups = [
           "${var.team}: Flux Readers",
           "${var.team}: Flux Admins",
         ]
         host        = "https://${local.flux_hostname}"
+        icon        = "https://docs.osinfra.io/img/authentik/applications/flux.svg"
         launch_url  = "https://${local.flux_hostname}/"
-        name        = "flux"
+        name        = "Flux (Browser)"
         policy_name = "${var.team}-flux-browser-access"
       }
     },
@@ -57,9 +58,23 @@ locals {
         policy_name = "${var.team}-browser-access"
       }
     },
+    {
+      for location in var.locations : "flux-browser-${location}" => {
+        groups      = ["${var.team}: Flux Readers", "${var.team}: Flux Admins"]
+        host        = "https://${location}.${local.flux_hostname}"
+        icon        = "https://docs.osinfra.io/img/authentik/applications/flux.svg"
+        launch_url  = "https://${location}.${local.flux_hostname}/"
+        name        = "Flux (${location})"
+        policy_name = "${var.team}-flux-browser-access"
+      }
+    },
   )
 
   flow_title = module.core_helpers.environment == "production" ? "Welcome to osinfra.io!" : "Welcome to osinfra.io ${module.core_helpers.environment}!"
+
+  flux_additional_redirect_uris = toset([
+    for location in var.locations : "https://${location}.${local.flux_hostname}/oauth2/callback"
+  ])
 
   flux_hostname = "flux.${local.team_hostname}"
 
@@ -87,16 +102,6 @@ locals {
       for hostname in values(local.agentgateway_regional_hostnames) : {
         matching_mode = "strict"
         url           = "https://${hostname}/outpost.goauthentik.io/callback"
-      }
-    ],
-    [{
-      matching_mode = "strict"
-      url           = "https://${local.flux_hostname}/callback"
-    }],
-    [
-      for location in var.locations : {
-        matching_mode = "strict"
-        url           = "https://${location}.${local.flux_hostname}/callback"
       }
     ],
   )

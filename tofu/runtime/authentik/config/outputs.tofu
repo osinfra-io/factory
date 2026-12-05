@@ -1,3 +1,19 @@
+output "flux_client_id" {
+  description = "OAuth2 client ID for Flux"
+  value       = module.authentik_config.flux_client_id
+}
+
+output "flux_client_secret" {
+  description = "OAuth2 client secret for Flux"
+  sensitive   = true
+  value       = module.authentik_config.flux_client_secret
+}
+
+output "flux_issuer_url" {
+  description = "Provider-specific authentik OIDC issuer URL for Flux"
+  value       = module.authentik_config.flux_issuer_url
+}
+
 output "issuer_url" {
   description = "authentik OIDC issuer URL for the gateway application"
   value       = module.authentik_config.issuer_url

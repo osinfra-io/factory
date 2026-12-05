@@ -41,6 +41,11 @@ locals {
 
   factory_health_route = var.teams.factory.workload_project.kubernetes_engine.namespaces.factory-health.routes.factory-health
 
+  flux_callback_routes = {
+    for key, route in module.gateway_auth.callback_routes : key => route
+    if route.host == "flux.localhost"
+  }
+
   flux_routes = {
     flux = {
       backend_namespace = "flux-system"
@@ -97,15 +102,20 @@ locals {
     }
   }
 
-  routes = merge(module.agentgateway_admin.routes, {
-    factory-health = {
-      backend_namespace = "factory-health"
-      backend_port      = local.factory_health_route.port
-      backend_service   = local.factory_health_route.service
-      host              = "dev.localhost"
-      path              = local.factory_health_route.path
-    }
-  }, local.flux_routes)
+  routes = merge(
+    module.agentgateway_admin.routes,
+    {
+      factory-health = {
+        backend_namespace = "factory-health"
+        backend_port      = local.factory_health_route.port
+        backend_service   = local.factory_health_route.service
+        host              = "dev.localhost"
+        path              = local.factory_health_route.path
+      }
+    },
+    local.flux_callback_routes,
+    local.flux_routes,
+  )
 
   owner_labels = {
     "local-gateway-stack-owner" = "osinfra-local-gateway-stack"
