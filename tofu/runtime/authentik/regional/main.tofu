@@ -14,6 +14,7 @@ module "authentik" {
   server_replicas                  = var.server_replicas
   server_resources_requests_cpu    = var.server_resources_requests_cpu
   server_resources_requests_memory = var.server_resources_requests_memory
+  web_base_url                     = local.authentik_url
   worker_replicas                  = var.worker_replicas
   worker_resources_requests_cpu    = var.worker_resources_requests_cpu
   worker_resources_requests_memory = var.worker_resources_requests_memory

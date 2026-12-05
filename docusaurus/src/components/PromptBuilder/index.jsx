@@ -61,6 +61,17 @@ function normalizeTeamKey(raw) {
   return raw.trim().toLowerCase();
 }
 
+function isCloudGoogleDocumentationLink(link) {
+  if (typeof link !== 'string') return false;
+  try {
+    const url = new URL(link);
+    return url.protocol === 'https:' &&
+      (url.hostname === 'cloud.google.com' || url.hostname.endsWith('.cloud.google.com'));
+  } catch {
+    return false;
+  }
+}
+
 function ApiAutocomplete({ value, onChange }) {
   const [allApis, setAllApis]       = useState([]);
   const [query, setQuery]           = useState('');
@@ -82,7 +93,7 @@ function ApiAutocomplete({ value, onChange }) {
       const json = await res.json();
       const names = [...new Set(
         (json.items ?? [])
-          .filter(i => i.preferred && i.discoveryRestUrl && i.documentationLink?.includes('cloud.google.com'))
+          .filter(i => i.preferred && i.discoveryRestUrl && isCloudGoogleDocumentationLink(i.documentationLink))
           .map(i => i.discoveryRestUrl.split('/$discovery')[0].replace('https://', ''))
           .filter(n => n.endsWith('.googleapis.com'))
       )].sort();

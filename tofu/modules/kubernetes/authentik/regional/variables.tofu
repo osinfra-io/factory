@@ -2,7 +2,7 @@
 # https://opentofu.org/docs/language/values/variables
 
 variable "authentik_version" {
-  default     = "2026.8.7"
+  default     = "2026.11.0"
   description = "The authentik Helm chart and application version to install"
   type        = string
 }

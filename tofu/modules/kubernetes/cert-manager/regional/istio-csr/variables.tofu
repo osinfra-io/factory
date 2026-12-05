@@ -2,7 +2,7 @@
 # https://opentofu.org/docs/language/values/variables
 
 variable "cert_manager_istio_csr_version" {
-  default     = "0.19.1"
+  default     = "0.20.0"
   description = "The version to install for the Istio CSR, this is used for the chart as well as the image tag"
   type        = string
 }
