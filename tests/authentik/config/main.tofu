@@ -18,6 +18,8 @@ module "authentik_config" {
   browser_group_policy_bindings       = local.browser_group_policy_bindings
   cli_oidc_browser_keys               = ["floor"]
   client_id                           = "development"
+  flux_application_icon               = "https://docs.osinfra.io/img/mirko-transparent.png"
+  flux_hostname                       = "flux.localhost"
   gateway_oidc_enabled                = false
   google_internal_domains             = ["osinfra.io"]
   google_oauth_client_id              = var.google_oauth_client_id

@@ -32,6 +32,13 @@ locals {
       name        = "floor"
       policy_name = "floor-browser-access"
     }
+    flux = {
+      groups      = ["factory: Flux Readers", "factory: Flux Admins"]
+      host        = "https://flux.localhost"
+      launch_url  = "https://flux.localhost/"
+      name        = "flux"
+      policy_name = "flux-browser-access"
+    }
     kagent = {
       groups      = ["factory: kagent Admins"]
       host        = "https://kagent.localhost"

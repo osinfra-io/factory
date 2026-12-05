@@ -48,6 +48,8 @@ export FLOOR_GITHUB_APP_PRIVATE_KEY_FILE=/path/to/private-key.pem
 
 Setup creates the `flux-github-app` Kubernetes Secret after installing the operator. Alternatively, set `FLOOR_GITHUB_APP_SECRET` to the name of an existing secret in `flux-system`; when providing the three inputs above, it overrides the default secret name. Keep the chosen inputs set for subsequent setup runs, or Flux returns to public access. Keep the private key outside the repository. The module references the secret by name and does not store its contents in OpenTofu state. The Branch Planner and Floor API still use the separate `gh` token for the fixture pull-request workflow.
 
+The Flux Web UI is exposed at `https://flux.localhost` and uses authentik OIDC plus Kubernetes impersonation. The local setup creates an authentik Flux application, maps `factory: Flux Readers` to `flux-web-user`, and maps `factory: Flux Admins` to `flux-web-admin`. Complete Google sign-in manually and verify reader access, admin actions, and denial for users outside both groups. The local test identity must match `git config user.email` and must be declared in the corresponding team group.
+
 The OpenBao setup applies its fixture-owned OIDC and KV v2 configuration using the local authentik outputs and credentials under `.work/`. It seeds a README under the local `factory` team key and lets each team role list the top-level team names; secret values remain team-scoped. Automated verification checks OIDC settings, reader/writer/admin capabilities, top-level team listing, and cross-team denial; it uses short-lived test tokens and never prints them.
 
 Google-backed OIDC sign-in is a separate manual developer check and is not covered by the automated verifier:

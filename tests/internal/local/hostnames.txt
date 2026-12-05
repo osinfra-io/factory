@@ -2,5 +2,6 @@ agentgateway.localhost
 authentik.localhost
 dev.localhost
 floor.localhost
+flux.localhost
 kagent.localhost
 openbao.localhost

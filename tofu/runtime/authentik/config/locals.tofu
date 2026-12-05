@@ -31,6 +31,16 @@ locals {
         name        = "factory-health"
         policy_name = "${var.team}-browser-access"
       }
+      flux = {
+        groups = [
+          "${var.team}: Flux Readers",
+          "${var.team}: Flux Admins",
+        ]
+        host        = "https://${local.flux_hostname}"
+        launch_url  = "https://${local.flux_hostname}/"
+        name        = "flux"
+        policy_name = "${var.team}-flux-browser-access"
+      }
     },
     {
       for location, hostname in local.agentgateway_regional_hostnames : "agentgateway-${location}" => {
@@ -50,6 +60,8 @@ locals {
   )
 
   flow_title = module.core_helpers.environment == "production" ? "Welcome to osinfra.io!" : "Welcome to osinfra.io ${module.core_helpers.environment}!"
+
+  flux_hostname = "flux.${local.team_hostname}"
 
   google_oauth_enabled = var.google_oauth_client_id != "" && nonsensitive(var.google_oauth_client_secret != "")
 
@@ -75,6 +87,16 @@ locals {
       for hostname in values(local.agentgateway_regional_hostnames) : {
         matching_mode = "strict"
         url           = "https://${hostname}/outpost.goauthentik.io/callback"
+      }
+    ],
+    [{
+      matching_mode = "strict"
+      url           = "https://${local.flux_hostname}/callback"
+    }],
+    [
+      for location in var.locations : {
+        matching_mode = "strict"
+        url           = "https://${location}.${local.flux_hostname}/callback"
       }
     ],
   )

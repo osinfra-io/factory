@@ -53,6 +53,19 @@ else
   unset TF_VAR_flux_github_app_secret_name
 fi
 
+AUTHENTIK_CONFIG_DIR="${SCRIPT_DIR}/../authentik/config"
+AUTHENTIK_CONFIG_STATE="${SCRIPT_DIR}/../authentik/.work/config/terraform.tfstate"
+if [ -f "${AUTHENTIK_CONFIG_STATE}" ]; then
+  AUTHENTIK_OUTPUTS="$(tofu -chdir="${AUTHENTIK_CONFIG_DIR}" output -state="${AUTHENTIK_CONFIG_STATE}" -json)"
+  export TF_VAR_flux_oauth2_enabled="true"
+  FLUX_OAUTH2_CLIENT_ID="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_id.value')"
+  FLUX_OAUTH2_CLIENT_SECRET="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_secret.value')"
+  FLUX_OAUTH2_ISSUER_URL="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_issuer_url.value')"
+  export TF_VAR_flux_oauth2_client_id="${FLUX_OAUTH2_CLIENT_ID}"
+  export TF_VAR_flux_oauth2_client_secret="${FLUX_OAUTH2_CLIENT_SECRET}"
+  export TF_VAR_flux_oauth2_issuer_url="${FLUX_OAUTH2_ISSUER_URL}"
+fi
+
 mkdir -p "${WORK_DIR}"
 tofu_stage regional init -reconfigure -backend-config="path=${WORK_DIR}/regional.tfstate" -input=false
 assert_default_workspace regional

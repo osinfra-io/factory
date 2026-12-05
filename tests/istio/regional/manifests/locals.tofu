@@ -41,6 +41,16 @@ locals {
 
   factory_health_route = var.teams.factory.workload_project.kubernetes_engine.namespaces.factory-health.routes.factory-health
 
+  flux_routes = {
+    flux = {
+      backend_namespace = "flux-system"
+      backend_port      = 9080
+      backend_service   = "flux-operator"
+      host              = "flux.localhost"
+      path              = "/"
+    }
+  }
+
   istio_ingress_principal = "cluster.local/ns/istio-ingress/sa/gateway-istio"
 
   inbound_header_strip_filter_manifest = merge(module.gateway_auth.inbound_header_strip_filter_manifest, {
@@ -95,7 +105,7 @@ locals {
       host              = "dev.localhost"
       path              = local.factory_health_route.path
     }
-  })
+  }, local.flux_routes)
 
   owner_labels = {
     "local-gateway-stack-owner" = "osinfra-local-gateway-stack"

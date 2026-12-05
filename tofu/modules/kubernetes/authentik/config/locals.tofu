@@ -356,6 +356,22 @@ locals {
     if try(jsondecode(user.attributes).osinfra_google_email, "") == user.email && user.is_active
   ] : []
 
+  flux_client_id_output = local.flux_oidc_enabled ? authentik_provider_oauth2.flux.client_id : null
+
+  flux_client_secret_output = local.flux_oidc_enabled ? authentik_provider_oauth2.flux.client_secret : null
+
+  flux_issuer_url = local.flux_oidc_enabled ? "${local.authentik_base_url}/application/o/flux/" : null
+
+  flux_oidc_enabled = var.flux_hostname != null
+
+  flux_redirect_uris = local.flux_oidc_enabled ? [
+    {
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "https://${var.flux_hostname}/callback"
+    },
+  ] : []
+
   # Per-provider issuer mode: the issuer and JWKS live under the application slug.
   # https://docs.goauthentik.io/add-secure-apps/providers/oauth2
   issuer_url = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/" : null

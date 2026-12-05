@@ -233,6 +233,25 @@ variable "google_oauth_client_secret" {
   type        = string
 }
 
+variable "flux_application_icon" {
+  default     = null
+  description = "Optional icon URL for the Flux Web UI application"
+  nullable    = true
+  type        = string
+}
+
+variable "flux_hostname" {
+  default     = null
+  description = "Public Flux Web UI hostname used to register OIDC callbacks; null disables the dedicated Flux application"
+  nullable    = true
+  type        = string
+
+  validation {
+    condition     = var.flux_hostname == null ? true : can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.flux_hostname))
+    error_message = "The flux_hostname must be a lowercase DNS hostname without a scheme, path, or trailing dot."
+  }
+}
+
 variable "invalidation_flow_slug" {
   default     = "default-provider-invalidation-flow"
   description = "The slug of the authentik invalidation flow to use for the providers"
