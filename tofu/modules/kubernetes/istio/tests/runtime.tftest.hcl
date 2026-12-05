@@ -13,7 +13,7 @@ run "cloud_wrapper_helm_parity" {
   variables {
     ca_address                      = "cert-manager-istio-csr.cert-manager.svc:443"
     chart_repository                = "https://istio-release.storage.googleapis.com/charts"
-    cluster_name                    = "mock-region-a-mock-environment-nonprod"
+    cluster_name                    = "mock-region-a-mock-environment-dev"
     cni_cpu_limits                  = null
     cni_cpu_requests                = "100m"
     cni_memory_limits               = null
@@ -25,7 +25,7 @@ run "cloud_wrapper_helm_parity" {
     istio_version                   = "1.31.0-rc.0"
     mesh_config_extension_providers = []
     mesh_config_service_settings    = []
-    network                         = "mock-region-a-mock-environment-nonprod"
+    network                         = "mock-region-a-mock-environment-dev"
     pilot_autoscale_max             = 5
     pilot_autoscale_min             = 1
     pilot_cpu_limits                = "25m"

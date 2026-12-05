@@ -2,12 +2,12 @@
 # https://opentofu.org/docs/language/values/outputs
 
 output "env" {
-  description = "The short name for the environment, for example prod, nonprod, sb"
+  description = "The short name for the environment, for example prod, dev, sb"
   value       = module.core_helpers_root.env
 }
 
 output "environment" {
-  description = "The full environment name, for example production, non-production, sandbox"
+  description = "The full environment name, for example production, development, sandbox"
   value       = module.core_helpers_root.environment
 }
 

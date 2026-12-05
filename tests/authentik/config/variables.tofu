@@ -74,9 +74,9 @@ variable "teams" {
       label       = optional(string)
       name        = optional(string)
       members = optional(object({
-        non-production = optional(list(string), [])
-        production     = optional(list(string), [])
-        sandbox        = optional(list(string), [])
+        development = optional(list(string), [])
+        production  = optional(list(string), [])
+        sandbox     = optional(list(string), [])
       }), {})
     }))
   }))

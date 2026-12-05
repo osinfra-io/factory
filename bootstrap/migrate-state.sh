@@ -17,9 +17,9 @@ ENVIRONMENT="${1:?usage: migrate-state.sh <environment>}"
 
 case "${ENVIRONMENT}" in
   sandbox) FOLDER_ID=567188438944 ENV_SHORT=sb ;;
-  non-production) FOLDER_ID=851025769053 ENV_SHORT=nonprod ;;
+  development) FOLDER_ID=851025769053 ENV_SHORT=dev ;;
   production) FOLDER_ID=1093631952702 ENV_SHORT=prod ;;
-  *) echo "usage: migrate-state.sh [sandbox|non-production|production]" >&2; exit 1 ;;
+  *) echo "usage: migrate-state.sh [sandbox|development|production]" >&2; exit 1 ;;
 esac
 
 STAGE="bootstrap-${ENVIRONMENT}"

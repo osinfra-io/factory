@@ -94,16 +94,16 @@ export function buildPrompt(f, teamSchema) {
   }
   const owners = parseList(f.googleOwners);
   if (owners.length) {
-    lines.push(`Google basic groups: owners=${owners.join(', ')}; managers=[]; members=[] for every admin, reader, and writer group in sandbox, non-production, and production.`);
+    lines.push(`Google basic groups: owners=${owners.join(', ')}; managers=[]; members=[] for every admin, reader, and writer group in sandbox, development, and production.`);
   }
   const admins = parseList(f.openbaoAdmins);
   if (admins.length) {
-    lines.push(`Declare openbao-secret-admins with members=${admins.join(', ')} in sandbox, non-production, and production. Logos supplies its fixed label and description.`);
+    lines.push(`Declare openbao-secret-admins with members=${admins.join(', ')} in sandbox, development, and production. Logos supplies its fixed label and description.`);
   }
   lines.push('Declare openbao-secret-readers and openbao-secret-writers with empty memberships in every environment. Logos supplies their fixed labels and descriptions.');
   if (f.teamKey === 'pt-pneuma') {
-    lines.push(`Declare authentik-admins (label: authentik Admins) with members=${parseList(f.authentikAdmins).join(', ')} in sandbox, non-production, and production.`);
-    lines.push(`Declare agentgateway-admins (label: agentgateway Admins) with members=${JSON.stringify(parseList(f.agentgatewayAdmins))} in sandbox, non-production, and production.`);
+    lines.push(`Declare authentik-admins (label: authentik Admins) with members=${parseList(f.authentikAdmins).join(', ')} in sandbox, development, and production.`);
+    lines.push(`Declare agentgateway-admins (label: agentgateway Admins) with members=${JSON.stringify(parseList(f.agentgatewayAdmins))} in sandbox, development, and production.`);
   }
 
   const flags = [

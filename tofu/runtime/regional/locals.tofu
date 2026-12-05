@@ -49,5 +49,5 @@ locals {
     for instance_key, instance_value in local.member_regions : instance_key => "${instance_key}-assembly-${module.core_helpers.environment}"
   }
 
-  workspace_valid = can(regex("^us-east[14]-[a-f]-runtime-(sandbox|non-production|production)$", terraform.workspace))
+  workspace_valid = can(regex("^us-east[14]-[a-f]-runtime-(sandbox|development|production)$", terraform.workspace))
 }

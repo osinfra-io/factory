@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: bootstrap-non-production
-nameSuffix: -non-production
+namespace: bootstrap-development
+nameSuffix: -development
 resources:
   - ../base
 patches:
@@ -15,22 +15,22 @@ patches:
         path: /spec/backendConfigsFrom/-
         value:
           kind: ConfigMap
-          name: assembly-non-production-backend
+          name: assembly-development-backend
       - op: add
         path: /spec/dependsOn
         value:
-          - name: assembly-non-production
+          - name: assembly-development
   - target:
       kind: Terraform
       name: assembly-us-east1
     patch: |-
       - op: add
         path: /spec/workspace
-        value: us-east1-assembly-non-production
+        value: us-east1-assembly-development
   - target:
       kind: Terraform
       name: assembly-us-east4
     patch: |-
       - op: add
         path: /spec/workspace
-        value: us-east4-assembly-non-production
+        value: us-east4-assembly-development

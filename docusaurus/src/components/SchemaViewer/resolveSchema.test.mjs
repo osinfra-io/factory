@@ -10,7 +10,7 @@ test('named OpenBao admin entries retain stricter membership requirements', () =
   const admins = groups.properties['openbao-secret-admins'];
   assert.equal(admins.required, true);
   assert.equal(admins.properties.members.required, true);
-  for (const environment of ['sandbox', 'non-production', 'production']) {
+  for (const environment of ['sandbox', 'development', 'production']) {
     const members = admins.properties.members.properties[environment];
     assert.equal(members.required, true);
     assert.equal(members.minItems, 1);
@@ -33,7 +33,7 @@ test('Authentik group entries explain access and membership fields', () => {
   assert.match(admins.description, /administrator group/);
   assert.match(admins.description, /fixed by Logos/);
   assert.match(admins.properties.members.description, /at least one member/);
-  for (const environment of ['non-production', 'production', 'sandbox']) {
+  for (const environment of ['development', 'production', 'sandbox']) {
     assert.ok(admins.properties.members.properties[environment].description);
   }
   assert.match(readers.description, /read access.*no write access/);
@@ -49,7 +49,7 @@ test('Authentik group entries explain access and membership fields', () => {
     assert.match(group.properties.description.description, /access it grants/);
     assert.match(group.properties.label.description, /Human-readable/);
     assert.match(group.properties.members.description, /Explicit member emails/);
-    for (const environment of ['non-production', 'production', 'sandbox']) {
+    for (const environment of ['development', 'production', 'sandbox']) {
       assert.ok(group.properties.members.properties[environment].description);
     }
   }
@@ -58,7 +58,7 @@ test('Authentik group entries explain access and membership fields', () => {
 test('required map keys use the generic entry schema when no named schema exists', () => {
   const teams = resolveSchema(schema).github_child_teams_memberships;
   assert.deepEqual(Object.keys(teams.properties), [
-    'non-production-approvers',
+    'development-approvers',
     'production-approvers',
     'repository-administrators',
     'sandbox-approvers',

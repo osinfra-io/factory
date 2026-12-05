@@ -1,10 +1,10 @@
 output "env" {
-  description = "The short name for the environment for example prod, nonprod, sb"
+  description = "The short name for the environment for example prod, dev, sb"
   value       = local.env
 }
 
 output "environment" {
-  description = "The environment name for example production, non-production, sandbox"
+  description = "The environment name for example production, development, sandbox"
   value       = local.environment
 }
 

@@ -45,7 +45,7 @@ dns_records = [
     type    = "TXT"
   },
   {
-    name    = "nonprod"
+    name    = "dev"
     rrdatas = ["ns-cloud-d1.googledomains.com.", "ns-cloud-d2.googledomains.com.", "ns-cloud-d3.googledomains.com.", "ns-cloud-d4.googledomains.com."]
     ttl     = 300
     type    = "NS"

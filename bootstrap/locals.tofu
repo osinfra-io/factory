@@ -6,9 +6,9 @@ locals {
 
   # Existing environment root folders; this root never creates or owns them.
   environment_folders = {
-    non-production = { id = "851025769053", title = "Non-Production" }
-    production     = { id = "1093631952702", title = "Production" }
-    sandbox        = { id = "567188438944", title = "Sandbox" }
+    development = { id = "851025769053", title = "Development" }
+    production  = { id = "1093631952702", title = "Production" }
+    sandbox     = { id = "567188438944", title = "Sandbox" }
   }
 
   google_project_bootstrap_name = "${local.environment_folder.title} bootstrap"

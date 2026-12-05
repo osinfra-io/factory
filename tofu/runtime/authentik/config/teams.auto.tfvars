@@ -7,70 +7,70 @@ teams = {
         description = "Access to the Factory agentgateway applications"
         label       = "agentgateway Admins"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       authentik-admins = {
         description = "Factory authentik administrator access"
         label       = "Authentik Admins"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       floor-approvers = {
         description = "Approve Factory Floor plans"
         label       = "Floor Approvers"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       kagent-admins = {
         description = "Access to the Factory kagent application"
         label       = "kagent Admins"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       openbao-secret-admins = {
         description = "Manage Factory OpenBao secrets and versions"
         label       = "OpenBao Secret Admins"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       openbao-secret-readers = {
         description = "Read Factory OpenBao secrets"
         label       = "OpenBao Secret Readers"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
       openbao-secret-writers = {
         description = "Create and update Factory OpenBao secrets"
         label       = "OpenBao Secret Writers"
         members = {
-          non-production = ["brett@osinfra.io"]
-          production     = ["brett@osinfra.io"]
-          sandbox        = ["brett@osinfra.io"]
+          development = ["brett@osinfra.io"]
+          production  = ["brett@osinfra.io"]
+          sandbox     = ["brett@osinfra.io"]
         }
       }
     }
 
     google_basic_groups_env_memberships = {
       admin = {
-        non-production = {
+        development = {
           managers = []
           members  = []
           owners   = ["brett@osinfra.io"]
@@ -87,7 +87,7 @@ teams = {
         }
       }
       reader = {
-        non-production = {
+        development = {
           managers = []
           members  = []
           owners   = ["brett@osinfra.io"]
@@ -104,7 +104,7 @@ teams = {
         }
       }
       writer = {
-        non-production = {
+        development = {
           managers = []
           members  = []
           owners   = ["brett@osinfra.io"]

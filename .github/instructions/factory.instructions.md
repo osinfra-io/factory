@@ -79,7 +79,7 @@ Use the configured state backend and encryption. Never commit credentials or sta
 
 ## Environments and Automation
 
-Factory uses **Sandbox**, **Non-Production**, and **Production** environments. Keep environment-specific configuration explicit and consistent across the three.
+Factory uses **Sandbox**, **Development**, and **Production** environments. Keep environment-specific configuration explicit and consistent across the three.
 
 Pin GitHub Actions to full 40-character commit SHAs with inline version comments. Do not add deployment behavior that bypasses the repository's configured execution and promotion flow.
 

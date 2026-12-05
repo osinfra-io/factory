@@ -23,7 +23,7 @@ func TestOrdersDependenciesFirstAndIgnoresOtherStages(t *testing.T) {
 		object("istio-us-east1-b-sandbox", "runtime-us-east1-b-sandbox", "istio-global-sandbox"),
 		object("authentik-config-sandbox", "istio-us-east1-b-sandbox", "authentik-global-sandbox"),
 		object("openbao-config-sandbox", "authentik-config-sandbox"),
-		object("istio-us-east1-b-non-production"),
+		object("istio-us-east1-b-development"),
 	}
 	got, err := tiers(items, "sandbox")
 	if err != nil {

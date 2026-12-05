@@ -22,9 +22,9 @@ locals {
   ]...)
 
   dns_domain = {
-    non-production = "nonprod.osinfra.io."
-    production     = "osinfra.io."
-    sandbox        = "sb.osinfra.io."
+    development = "dev.osinfra.io."
+    production  = "osinfra.io."
+    sandbox     = "sb.osinfra.io."
   }[var.environment]
 
   dns_records = {
