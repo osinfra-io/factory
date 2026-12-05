@@ -58,22 +58,9 @@ variable "oauth2_enabled" {
       var.oauth2_client_secret != null &&
       var.oauth2_issuer_url != null &&
       var.admin_group != null &&
-      var.reader_group != null &&
-      ((var.oauth2_host_alias_ip == null) == (var.oauth2_authentik_ca_certificate == null))
+      var.reader_group != null
     )
-    error_message = "OAuth2 requires base URL, client credentials, issuer URL, reader group, admin group, and paired local host alias and CA inputs."
-  }
-}
-
-variable "oauth2_host_alias_ip" {
-  default     = null
-  description = "Optional IP address used to resolve authentik.localhost inside the Flux Operator Pod"
-  nullable    = true
-  type        = string
-
-  validation {
-    condition     = var.oauth2_host_alias_ip == null ? true : can(cidrnetmask("${var.oauth2_host_alias_ip}/32"))
-    error_message = "The oauth2_host_alias_ip must be a valid IPv4 address."
+    error_message = "OAuth2 requires base URL, client credentials, issuer URL, reader group, and admin group."
   }
 }
 

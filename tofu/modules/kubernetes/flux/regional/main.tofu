@@ -1,10 +1,11 @@
 resource "helm_release" "flux_operator" {
   depends_on = [
     kubernetes_config_map_v1.flux_oidc_ca,
+    kubernetes_namespace_v1.flux_system,
   ]
 
   chart            = "flux-operator"
-  create_namespace = true
+  create_namespace = false
   name             = "flux-operator"
   namespace        = var.namespace
   repository       = "oci://ghcr.io/controlplaneio-fluxcd/charts"
@@ -192,6 +193,10 @@ resource "kubernetes_cluster_role_v1" "flux_web_reader" {
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/config_map_v1
 
 resource "kubernetes_config_map_v1" "flux_oidc_ca" {
+  depends_on = [
+    kubernetes_namespace_v1.flux_system,
+  ]
+
   lifecycle {
     enabled = var.oauth2_authentik_ca_certificate != null
   }
@@ -204,31 +209,11 @@ resource "kubernetes_config_map_v1" "flux_oidc_ca" {
   }
 }
 
-# Kubernetes Manifest Resource
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/manifest
+# Kubernetes Namespace Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
 
-resource "kubernetes_manifest" "flux_operator_host_aliases" {
-  depends_on = [
-    helm_release.flux_operator,
-  ]
-
-  lifecycle {
-    enabled = var.oauth2_host_alias_ip != null
-  }
-
-  manifest = {
-    apiVersion = "apps/v1"
-    kind       = "Deployment"
-    metadata = {
-      name      = "flux-operator"
-      namespace = var.namespace
-    }
-    spec = {
-      template = {
-        spec = {
-          hostAliases = local.oauth2_host_aliases
-        }
-      }
-    }
+resource "kubernetes_namespace_v1" "flux_system" {
+  metadata {
+    name = var.namespace
   }
 }

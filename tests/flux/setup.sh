@@ -64,7 +64,6 @@ if [ -f "${AUTHENTIK_CONFIG_STATE}" ]; then
   export TF_VAR_flux_oauth2_enabled="true"
   TF_VAR_flux_oauth2_authentik_ca_certificate="$(cat "${AUTHENTIK_CA_FILE}")"
   export TF_VAR_flux_oauth2_authentik_ca_certificate
-  export TF_VAR_flux_oauth2_host_alias_ip="${AUTHENTIK_GATEWAY_IP}"
   FLUX_OAUTH2_CLIENT_ID="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_id.value')"
   FLUX_OAUTH2_CLIENT_SECRET="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_secret.value')"
   FLUX_OAUTH2_ISSUER_URL="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_issuer_url.value')"
@@ -78,6 +77,13 @@ tofu_stage regional init -reconfigure -backend-config="path=${WORK_DIR}/regional
 assert_default_workspace regional
 assert_helm_state_or_absent regional module.flux_operator.helm_release.flux_operator flux-operator flux-system
 tofu_stage regional apply -auto-approve -input=false
+if [ -n "${AUTHENTIK_GATEWAY_IP:-}" ]; then
+  kubectl patch deployment flux-operator --namespace=flux-system --type=merge \
+    --patch "{\"spec\":{\"template\":{\"spec\":{\"hostAliases\":[{\"ip\":\"${AUTHENTIK_GATEWAY_IP}\",\"hostnames\":[\"authentik.localhost\"]}]}}}}" ||
+    fail "could not configure authentik.localhost resolution in the Flux Operator Pod"
+  kubectl rollout status deployment/flux-operator --namespace=flux-system --timeout=120s ||
+    fail "the Flux Operator Pod did not restart with authentik.localhost resolution"
+fi
 kubectl wait --for=condition=Established crd/fluxinstances.fluxcd.controlplane.io --timeout=120s ||
   fail "the FluxInstance CRD did not become established"
 

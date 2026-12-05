@@ -7,7 +7,6 @@ module "flux_operator" {
   oauth2_client_id                = var.flux_oauth2_client_id
   oauth2_client_secret            = var.flux_oauth2_client_secret
   oauth2_enabled                  = var.flux_oauth2_enabled
-  oauth2_host_alias_ip            = var.flux_oauth2_host_alias_ip
   oauth2_issuer_url               = var.flux_oauth2_issuer_url
   reader_group                    = "factory: Flux Readers"
 }

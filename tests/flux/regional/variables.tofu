@@ -28,13 +28,6 @@ variable "flux_oauth2_enabled" {
   type        = bool
 }
 
-variable "flux_oauth2_host_alias_ip" {
-  default     = null
-  description = "Docker Desktop Istio gateway ClusterIP used to resolve authentik.localhost inside the Flux Operator Pod"
-  nullable    = true
-  type        = string
-}
-
 variable "flux_oauth2_issuer_url" {
   default     = null
   description = "Local authentik provider-specific OIDC issuer URL for Flux"

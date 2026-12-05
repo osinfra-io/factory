@@ -39,13 +39,6 @@ locals {
     }
   ]
 
-  oauth2_host_aliases = var.oauth2_host_alias_ip == null ? [] : [
-    {
-      hostnames = ["authentik.localhost"]
-      ip        = var.oauth2_host_alias_ip
-    }
-  ]
-
   oauth2_web_config = {
     baseURL = coalesce(var.oauth2_base_url, "http://localhost")
     authentication = {
