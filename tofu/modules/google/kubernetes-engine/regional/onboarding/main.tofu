@@ -1,43 +1,19 @@
-# Kubernetes Namespace Resource
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
+module "namespaces" {
+  source = "./namespaces"
 
-resource "kubernetes_namespace_v1" "gatekeeper-system" {
-  metadata {
-    labels = {
-      "admission.gatekeeper.sh/ignore" = "no-self-managing"
-    }
-
-    name = "gatekeeper-system"
-  }
-}
-
-resource "kubernetes_namespace_v1" "this" {
-  for_each = local.kubernetes_namespaces
-
-  # topology.istio.io/network on istio-system is owned by the Istio workspace.
-  lifecycle {
-    ignore_changes = [
-      metadata[0].labels["topology.istio.io/network"]
-    ]
-  }
-
-  metadata {
-    annotations = each.value.annotations
-    labels      = each.value.labels
-
-    name = each.key
-  }
+  enabled    = var.enabled
+  namespaces = local.namespace_declarations
 }
 
 # Kubernetes Role Binding Resource
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_binding_v1
 
 resource "kubernetes_role_binding_v1" "namespace_admins" {
-  for_each = var.namespaces
+  for_each = local.active_namespaces
 
   metadata {
     name      = "namespace-admin"
-    namespace = kubernetes_namespace_v1.this[each.key].metadata.0.name
+    namespace = module.namespaces.namespaces[each.key].name
   }
 
   role_ref {
@@ -56,11 +32,11 @@ resource "kubernetes_role_binding_v1" "namespace_admins" {
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_v1
 
 resource "kubernetes_role_v1" "namespace_admins" {
-  for_each = var.namespaces
+  for_each = local.active_namespaces
 
   metadata {
     name      = "namespace-admin"
-    namespace = kubernetes_namespace_v1.this[each.key].metadata.0.name
+    namespace = module.namespaces.namespaces[each.key].name
   }
 
   rule {
@@ -74,7 +50,7 @@ resource "kubernetes_role_v1" "namespace_admins" {
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/service_account_v1
 
 resource "kubernetes_service_account_v1" "workload_identities" {
-  for_each = var.namespaces
+  for_each = local.active_namespaces
 
   metadata {
     annotations = {
@@ -82,6 +58,6 @@ resource "kubernetes_service_account_v1" "workload_identities" {
     }
 
     name      = local.workload_identity_service_account_names[each.key]
-    namespace = kubernetes_namespace_v1.this[each.key].metadata.0.name
+    namespace = module.namespaces.namespaces[each.key].name
   }
 }

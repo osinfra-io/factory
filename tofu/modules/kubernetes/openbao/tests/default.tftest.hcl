@@ -58,6 +58,11 @@ run "high_availability_defaults" {
   }
 
   assert {
+    condition     = !contains(keys(yamldecode(local.helm_values).injector), "affinity") && !contains(keys(yamldecode(local.helm_values).injector), "strategy")
+    error_message = "Production injector scheduling and rollout must retain the chart defaults."
+  }
+
+  assert {
     condition     = yamldecode(local.helm_values).server.service.type == "ClusterIP"
     error_message = "OpenBao must default to an internal ClusterIP Service."
   }
@@ -95,6 +100,11 @@ run "single_node_overrides" {
   assert {
     condition     = yamldecode(local.helm_values).server.ha.replicas == 1 && yamldecode(local.helm_values).server.affinity == ""
     error_message = "Single-node fixtures must be able to disable anti-affinity and reduce replicas."
+  }
+
+  assert {
+    condition     = yamldecode(local.helm_values).injector.affinity == "" && yamldecode(local.helm_values).injector.strategy.type == "Recreate"
+    error_message = "Single-node injector upgrades must replace the old pod before scheduling its successor."
   }
 
   assert {

@@ -12,8 +12,8 @@ curl --noproxy '*' --fail --insecure --silent --show-error --connect-timeout 5 -
   https://authentik.localhost/-/health/live/ >/dev/null
 
 start_admin_forward
-python3 -B "${LOCAL_DIR}/verify-authentication.py" "${WORK_DIR}"
-python3 -B "${LOCAL_DIR}/verify-application-access.py" "${WORK_DIR}"
+go run -C "${LOCAL_DIR}/.." ./cmd/authentik verify-flow
+go run -C "${LOCAL_DIR}/.." ./cmd/authentik verify-access "${WORK_DIR}"
 
 google_location="$(curl --noproxy '*' --insecure --silent --show-error --connect-timeout 5 --max-time 15 \
   --output /dev/null --write-out '%{http_code} %{redirect_url}' \

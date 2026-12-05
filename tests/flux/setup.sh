@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
+FACTORY_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+readonly FACTORY_ROOT
+readonly WORK_DIR="${SCRIPT_DIR}/.work"
+source "${SCRIPT_DIR}/../shared/cluster.sh"
+source "${SCRIPT_DIR}/../shared/state.sh"
+
+fail() {
+  echo "Flux local setup: $*" >&2
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || fail "required command '$1' was not found"
+}
+
+for command_name in docker kubectl helm tofu git; do
+  require_command "${command_name}"
+done
+
+FLOOR_CONFIG_REPO="${FLOOR_CONFIG_REPO:-https://github.com/osinfra-io/factory}"
+FLOOR_CONFIG_REF="${FLOOR_CONFIG_REF:-$(git -C "${FACTORY_ROOT}" branch --show-current)}"
+[ -n "${FLOOR_CONFIG_REF}" ] || fail "set FLOOR_CONFIG_REF when the Factory checkout has no current branch"
+export TF_VAR_flux_sync_ref="refs/heads/${FLOOR_CONFIG_REF}"
+export TF_VAR_flux_sync_url="${FLOOR_CONFIG_REPO}"
+
+docker info >/dev/null 2>&1 || fail "Docker daemon is not available"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
+
+if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ]; then
+  [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ] &&
+    [ -n "${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}" ] &&
+    [ -n "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ] ||
+    fail "set all of FLOOR_GITHUB_APP_CLIENT_ID, FLOOR_GITHUB_APP_INSTALLATION_OWNER, and FLOOR_GITHUB_APP_PRIVATE_KEY_FILE"
+  [ -r "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ] && [ -s "${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ] ||
+    fail "the GitHub App private key file is missing or unreadable"
+  require_command flux
+  FLOOR_GITHUB_APP_SECRET="${FLOOR_GITHUB_APP_SECRET:-flux-github-app}"
+elif [ -n "${FLOOR_GITHUB_APP_SECRET:-}" ]; then
+  kubectl get secret "${FLOOR_GITHUB_APP_SECRET}" --namespace=flux-system >/dev/null ||
+    fail "GitHub App secret ${FLOOR_GITHUB_APP_SECRET} is missing from flux-system"
+fi
+
+if [ -n "${FLOOR_GITHUB_APP_SECRET:-}" ]; then
+  export TF_VAR_flux_github_app_secret_name="${FLOOR_GITHUB_APP_SECRET}"
+else
+  unset TF_VAR_flux_github_app_secret_name
+fi
+
+mkdir -p "${WORK_DIR}"
+tofu_stage regional init -reconfigure -backend-config="path=${WORK_DIR}/regional.tfstate" -input=false
+assert_default_workspace regional
+assert_helm_state_or_absent regional module.flux_operator.helm_release.flux_operator flux-operator flux-system
+tofu_stage regional apply -auto-approve -input=false
+kubectl wait --for=condition=Established crd/fluxinstances.fluxcd.controlplane.io --timeout=120s ||
+  fail "the FluxInstance CRD did not become established"
+
+if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ]; then
+  flux create secret githubapp "${FLOOR_GITHUB_APP_SECRET}" \
+    --context=docker-desktop --namespace=flux-system \
+    --app-client-id="${FLOOR_GITHUB_APP_CLIENT_ID}" \
+    --app-installation-owner="${FLOOR_GITHUB_APP_INSTALLATION_OWNER}" \
+    --app-private-key="${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE}" ||
+    fail "could not create the Flux GitHub App secret"
+fi
+
+tofu_stage regional/manifests init -reconfigure \
+  -backend-config="path=${WORK_DIR}/regional/manifests.tfstate" -input=false
+assert_default_workspace regional/manifests
+assert_state_or_absent regional/manifests module.flux_instance.kubernetes_manifest.flux_instance \
+  fluxinstances.fluxcd.controlplane.io flux flux-system
+tofu_stage regional/manifests apply -auto-approve -input=false

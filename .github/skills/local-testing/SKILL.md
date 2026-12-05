@@ -1,11 +1,11 @@
 ---
 name: local-testing
-description: Run or troubleshoot Factory's opt-in local test stack on Docker Desktop Kubernetes. Full teardown must be performed in the Docker Desktop application.
+description: Run or troubleshoot Factory's fail-fast local test stack on Docker Desktop Kubernetes before pushing cross-component changes. Full teardown must be performed in the Docker Desktop application.
 ---
 
 # Run Factory local testing
 
-This is an opt-in developer test for changes that cross component boundaries, not a pre-push check or CI gate. Run commands from the Factory repository root so fixtures use the checked-out modules. The stack validates local configuration and behavior, not GCP networking, Workload Identity, or multi-region deployment. Never read or search `.terraform/`.
+This is Factory's fail-fast gate: run it for changes that cross component boundaries so they break on Docker Desktop before they are committed and pushed to the first real Google environment. It runs on the developer machine, not in CI. Run commands from the Factory repository root so fixtures use the checked-out modules. The stack validates local configuration and behavior, not GCP networking, Workload Identity, or multi-region deployment. Never read or search `.terraform/`.
 
 ## Setup
 
@@ -26,11 +26,11 @@ Run:
 tests/setup.sh
 ```
 
-Preflight requires the current `docker-desktop` context and Docker Desktop Kind. It reuses an existing matching ownership marker, or, if the cluster is unowned and passes its emptiness checks, records ownership and clears the component `.work` directories before setup. Those checks reject non-system namespaces, workloads in `default`, Helm releases, and gateway/mesh CRDs; they do not inventory every resource kind or objects in system namespaces. Use only a dedicated cluster, and stop if you know it contains other resources. Clearing `.work` removes stale local state and credentials after a cluster reset, so supply the Google OAuth variables again. An already-owned cluster keeps its `.work` data. If preflight finds any of the checked resources or a foreign ownership marker, stop rather than adopting or removing them.
+Preflight requires the current `docker-desktop` context and Docker Desktop Kind. It reuses an existing matching ownership marker, or, if the cluster is unowned and passes its emptiness checks, records ownership and clears the component `.work` directories before setup. Those checks reject non-system namespaces, workloads in `default`, Helm releases, and gateway, mesh, Gatekeeper, or cert-manager CRDs; they do not inventory every resource kind or objects in system namespaces. Use only a dedicated cluster, and stop if you know it contains other resources. Clearing `.work` removes stale local state and credentials after a cluster reset, so supply the Google OAuth variables again. An already-owned cluster keeps its `.work` data. If preflight finds any of the checked resources or a foreign ownership marker, stop rather than adopting or removing them.
 
 Agent Substrate setup automatically enables its required certificate APIs and kubelet feature gates. This requires a dedicated single-node Docker Desktop cluster. The helper restarts the kubelet and updates the API-server manifest only when configuration changes are needed. It uses temporary files under host `.work` and node `/var/tmp` and does not create backups. If the update fails, reset Docker Desktop Kubernetes before retrying.
 
-Setup runs Istio, factory-health, authentik, gateway policy/routes, agentgateway, Agent Substrate, kagent, OpenBao, and Floor in dependency order. To iterate, rerun only the affected component's `setup.sh` (or the relevant `apply-auth.sh` / `apply-routes.sh`). Do not reset the cluster between ordinary edits.
+Setup runs onboarding, cert-manager and istio-csr, OPA Gatekeeper, Istio, factory-health, authentik, agentgateway, gateway policy/routes, Agent Substrate, kagent, OpenBao, and Floor in dependency order. The disposable Istio root CA and encrypted istio-csr state live under `tests/cert-manager/.work/`. To iterate, rerun only the affected component's `setup.sh` (or the relevant `apply-auth.sh` / `apply-routes.sh`). Do not reset the cluster between ordinary edits.
 
 authentik setup uses `git config user.email` as the local test identity. It must match the Google account used for sign-in. The identity is added to every configured sandbox application group, including `factory: Authentik Admins`, a superuser group; use only the disposable local fixture.
 
@@ -42,14 +42,14 @@ Run:
 tests/verify.sh
 ```
 
-It checks component health, gateway routes and authorization, forged identity headers, fail-closed behavior and recovery, ambient mTLS, and the Floor PR workflow. It stops on failure and leaves the stack running. If recovery fails, report it and stop; do not continue as if verification passed.
+It checks component health, Gatekeeper admission, cert-manager issuance, gateway routes and authorization, forged identity headers, fail-closed behavior and recovery, ambient mTLS, and the Floor PR workflow. It stops on failure and leaves the stack running. If recovery fails, report it and stop; do not continue as if verification passed.
 
 Setup does not run the Floor PR check. Verification runs it last, after the local checks pass. It creates and updates a branch, opens a pull request in `osinfra-io/factory-floor-fixture`, exercises planning and approval, then squash-merges under the repository's normal rules. It requires a GitHub token with permission to write repository contents and create, comment on, and merge pull requests. A request to run verification includes this fixture workflow; do not prompt separately. On failure before merge, cleanup attempts to close the pull request and delete its branch.
 
 For a policy-change check, apply the change with its owning script, then use the HTTP verifier's bounded status mode to wait for the expected status. This command only observes HTTP behavior; it does not apply or restore policy:
 
 ```bash
-python3 tests/verify/verify-http.py --expect-status 302 --timeout 120 \
+go run -C tests ./cmd/verify-http --expect-status 302 --timeout 120 \
   https://dev.localhost/factory-health/metadata/cluster-name
 ```
 

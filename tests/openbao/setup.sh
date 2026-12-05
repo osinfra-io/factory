@@ -5,9 +5,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 readonly WORK_DIR="${SCRIPT_DIR}/.work"
-readonly OWNER_NAME="local-gateway-stack-owner"
 readonly INIT_FILE="${WORK_DIR}/openbao-init.json"
 source "${SCRIPT_DIR}/../shared/cluster.sh"
+source "${SCRIPT_DIR}/../shared/state.sh"
 
 fail() {
   echo "OpenBao local setup: $*" >&2
@@ -16,33 +16,6 @@ fail() {
 
 require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "required command '$1' was not found"
-}
-
-state_has() {
-  local stage="$1"
-  local address="$2"
-
-  tofu_stage "${stage}" state list 2>/dev/null |
-    grep --fixed-strings --line-regexp --quiet "${address}"
-}
-
-assert_state_or_absent() {
-  local stage="$1"
-  local address="$2"
-  local resource_kind="$3"
-  local resource_name="$4"
-  local namespace="$5"
-  local namespace_args=()
-  [ -z "${namespace}" ] || namespace_args=(--namespace="${namespace}")
-
-  if state_has "${stage}" "${address}"; then
-    return
-  fi
-
-  if kubectl get "${resource_kind}" "${resource_name}" "${namespace_args[@]}" \
-    --ignore-not-found --output=name 2>/dev/null | grep --quiet .; then
-    fail "${resource_kind}/${resource_name} exists but is not in ${stage} state; explicitly import/adopt it before setup"
-  fi
 }
 
 openbao_status() {
@@ -164,31 +137,48 @@ require_command curl
 require_command jq
 
 docker info >/dev/null 2>&1 || fail "Docker daemon is not available"
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner "${OWNER_NAME}" kube-system "${OWNER_VALUE}" ||
-  fail "initialize the dedicated local gateway stack through preflight before setup"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
+require_local_owned_namespace openbao || fail "run the onboarding stage first"
 kubectl get gateway gateway --namespace=istio-ingress >/dev/null 2>&1 ||
   fail "the Istio ingress Gateway must be ready first; run the Istio setup"
 
 mkdir -p "${WORK_DIR}"
-for stage in regional routing; do
-  tofu_stage "${stage}" init \
-    -reconfigure \
-    -backend-config="path=${WORK_DIR}/${stage}.tfstate" \
-    -input=false
-done
+tofu_stage regional init \
+  -reconfigure \
+  -backend-config="path=${WORK_DIR}/regional.tfstate" \
+  -input=false
+assert_default_workspace regional
 
-assert_state_or_absent regional kubernetes_namespace_v1.openbao namespace openbao ""
 if helm status openbao --namespace=openbao >/dev/null 2>&1 &&
   ! state_has regional 'module.openbao.helm_release.openbao'; then
   fail "Helm release 'openbao' exists but is not in regional state; explicitly import/adopt it before setup"
 fi
-assert_state_or_absent routing 'module.openbao_local.kubernetes_manifest.openbao' httproute openbao openbao
+assert_state_or_absent regional 'kubernetes_manifest.openbao' httproute openbao openbao
 
 tofu_stage regional apply -auto-approve -input=false
+
+current_revision="$(kubectl get pod openbao-0 --namespace=openbao \
+  --output=jsonpath='{.metadata.labels.controller-revision-hash}')"
+update_revision="$(kubectl get statefulset openbao --namespace=openbao \
+  --output=jsonpath='{.status.updateRevision}')"
+[ -n "${current_revision}" ] && [ -n "${update_revision}" ] ||
+  fail "cannot determine the OpenBao pod and StatefulSet revisions"
+if [ "${current_revision}" != "${update_revision}" ]; then
+  kubectl delete pod openbao-0 --namespace=openbao --wait=true --timeout=180s
+  for _ in $(seq 1 90); do
+    if kubectl get pod openbao-0 --namespace=openbao --ignore-not-found --output=name |
+      grep --quiet .; then
+      break
+    fi
+    sleep 2
+  done
+  kubectl wait --namespace=openbao pod/openbao-0 \
+    --for=jsonpath='{.status.phase}'=Running --timeout=180s
+fi
+
 ensure_authentik_discovery_host_alias
 bootstrap_openbao
-tofu_stage routing apply -auto-approve -input=false
 bash "${SCRIPT_DIR}/configure.sh" apply
 
 "${SCRIPT_DIR}/verify.sh"

@@ -1,5 +1,5 @@
 variable "chart_version" {
-  default     = "0.62.1"
+  default     = "0.64.0"
   description = "Flux Operator Helm chart version"
   type        = string
 }

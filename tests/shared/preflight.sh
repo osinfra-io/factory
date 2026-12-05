@@ -14,7 +14,7 @@ if [ "$#" -ne 0 ]; then
   exit 2
 fi
 
-for tool in curl docker helm jq kubectl openssl python3 tofu; do
+for tool in curl docker go helm jq kubectl openssl tofu; do
   if ! command -v "${tool}" >/dev/null; then
     echo "Missing local test prerequisite: ${tool}" >&2
     exit 1
@@ -79,14 +79,14 @@ if [ -n "${helm_releases}" ]; then
   exit 1
 fi
 existing_crds="$(kubectl --context=docker-desktop get crds --output=name)"
-if grep --quiet -E '\.(gateway\.networking\.k8s\.io|agentgateway\.dev|istio\.io)$' <<<"${existing_crds}"; then
-  echo "Existing gateway/mesh CRDs prevent setup on this unowned cluster; do not purge them automatically." >&2
+if grep --quiet -E '\.(gateway\.networking\.k8s\.io|agentgateway\.dev|istio\.io|cert-manager\.io|gatekeeper\.sh)$' <<<"${existing_crds}"; then
+  echo "Existing gateway/mesh or policy/certificate CRDs prevent setup on this unowned cluster; do not purge them automatically." >&2
   exit 1
 fi
 kubectl --context=docker-desktop create configmap "${OWNER_CONFIGMAP}" \
   --namespace="${OWNER_NAMESPACE}" --from-literal=owner="${OWNER_VALUE}"
 
-for component in istio factory-health authentik agentgateway agent-substrate kagent openbao floor; do
+for component in ${COMPONENTS}; do
   work_dir="${TESTS_DIR}/${component}/.work"
   if [ -e "${work_dir}" ] || [ -L "${work_dir}" ]; then
     rm -rf -- "${work_dir}"

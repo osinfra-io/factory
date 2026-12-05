@@ -19,13 +19,13 @@ run_stage() {
   fi
 }
 
-for component in istio factory-health authentik agentgateway agent-substrate kagent openbao; do
+for component in cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao; do
   run_stage "${component}" "${SCRIPT_DIR}/${component}/verify.sh"
 done
 
-run_stage "holistic anonymous HTTP" python3 -B "${SCRIPT_DIR}/verify/verify-http.py"
+run_stage "holistic anonymous HTTP" go run -C "${SCRIPT_DIR}" ./cmd/verify-http
 run_stage "fail-closed, in-mesh admin-denial, and ztunnel mTLS (authentik is restored afterwards)" \
-  python3 -B "${SCRIPT_DIR}/verify/verify-runtime.py"
+  go run -C "${SCRIPT_DIR}" ./cmd/verify-runtime
 run_stage floor "${SCRIPT_DIR}/floor/verify.sh"
 
 echo "Automated local testing checks passed. Google browser sign-in and authenticated identity verification remain pending."

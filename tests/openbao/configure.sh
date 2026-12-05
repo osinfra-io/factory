@@ -45,8 +45,8 @@ require_command jq
 require_command curl
 require_command kubectl
 require_command tofu
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner || fail "initialize the dedicated local gateway stack through preflight first"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
 [ -s "${INIT_FILE}" ] || fail "OpenBao initialization credentials are missing; run setup.sh first"
 [ -s "${AUTHENTIK_STATE}" ] || fail "local authentik config state is missing; run tests/authentik/setup.sh first"
 [ -s "${AUTHENTIK_CA_FILE}" ] || fail "local gateway certificate is missing; run tests/istio/setup.sh first"

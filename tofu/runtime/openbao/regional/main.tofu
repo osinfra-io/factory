@@ -10,7 +10,7 @@ module "openbao" {
 
   anti_affinity_enabled              = false
   labels                             = local.labels
-  namespace                          = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+  namespace                          = local.namespace
   raft_configuration                 = local.raft_configuration
   replicas                           = 1
   server_config_annotation           = true
@@ -68,7 +68,7 @@ resource "kubernetes_ingress_v1" "openbao" {
     }
 
     name      = "openbao"
-    namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   spec {
@@ -108,7 +108,7 @@ resource "kubernetes_manifest" "openbao_backendconfig" {
     kind       = "BackendConfig"
     metadata = {
       name      = "openbao-backend"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       healthCheck = {
@@ -140,7 +140,7 @@ resource "kubernetes_manifest" "openbao_ca_certificate" {
     kind       = "Certificate"
     metadata = {
       name      = "openbao-ca"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       commonName = "openbao-ca"
@@ -169,7 +169,7 @@ resource "kubernetes_manifest" "openbao_ca_issuer" {
     kind       = "Issuer"
     metadata = {
       name      = "openbao-ca"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       ca = {
@@ -187,7 +187,7 @@ resource "kubernetes_manifest" "openbao_frontendconfig" {
     kind       = "FrontendConfig"
     metadata = {
       name      = "openbao-frontend"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       redirectToHttps = {
@@ -206,7 +206,7 @@ resource "kubernetes_manifest" "openbao_managed_certificate" {
     kind       = "ManagedCertificate"
     metadata = {
       name      = "openbao-zonal-tls"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       domains = [local.zonal_hostname]
@@ -231,7 +231,7 @@ resource "kubernetes_manifest" "openbao_mci" {
         "networking.gke.io/static-ip"        = local.global.openbao_mci_global_address
       }
       name      = "openbao-mci"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       template = {
@@ -280,7 +280,7 @@ resource "kubernetes_manifest" "openbao_selfsigned_issuer" {
     kind       = "Issuer"
     metadata = {
       name      = "openbao-selfsigned"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       selfSigned = {}
@@ -300,7 +300,7 @@ resource "kubernetes_manifest" "openbao_tls_certificate" {
     kind       = "Certificate"
     metadata = {
       name      = "openbao-tls"
-      namespace = kubernetes_namespace_v1.openbao[each.key].metadata[0].name
+      namespace = local.namespace
     }
     spec = {
       dnsNames    = local.tls_dns_names
@@ -311,16 +311,5 @@ resource "kubernetes_manifest" "openbao_tls_certificate" {
       }
       secretName = "openbao-tls"
     }
-  }
-}
-
-# Kubernetes Namespace Resource
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
-
-resource "kubernetes_namespace_v1" "openbao" {
-  for_each = local.instances
-
-  metadata {
-    name = "openbao"
   }
 }

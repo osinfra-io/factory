@@ -2,7 +2,7 @@
 # https://opentofu.org/docs/language/values/variables
 
 variable "authentik_version" {
-  default     = "2026.8.5"
+  default     = "2026.8.7"
   description = "The authentik Helm chart and application version to install"
   type        = string
 }
@@ -26,7 +26,7 @@ variable "cloud_sql_connection_name" {
 }
 
 variable "cloud_sql_proxy_image" {
-  default     = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.24.1"
+  default     = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.38.6"
   description = "The Cloud SQL Auth Proxy image run as a sidecar in the server and worker pods"
   type        = string
 }

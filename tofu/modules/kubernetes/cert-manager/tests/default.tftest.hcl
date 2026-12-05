@@ -37,3 +37,22 @@ run "default_regional_istio_csr" {
     error_message = "The istio-csr Helm release must trust the ztunnel node identity for ambient mesh certificate issuance"
   }
 }
+
+run "istio_csr_explicit_cluster_id" {
+  command = plan
+
+  module {
+    source = "./regional/istio-csr"
+  }
+
+  variables {
+    cluster_id                                  = "docker-desktop"
+    tls_self_signed_cert_cert_manager_root_cert = "mock-cert"
+    tls_self_signed_cert_cert_manager_root_key  = "mock-key"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.cert_manager_istio_csr.values[0]).app.server.clusterID == "docker-desktop"
+    error_message = "An explicit cluster ID must reach istio-csr unchanged."
+  }
+}

@@ -43,7 +43,7 @@ patch() {
 }
 
 tiers() {
-  "${kube[@]}" get terraform -o json | python3 "${SCRIPT_DIR}/runtime-order.py" "${ENVIRONMENT}"
+  "${kube[@]}" get terraform -o json | go run -C "${SCRIPT_DIR}" ./cmd/runtime-order "${ENVIRONMENT}"
 }
 
 # Prints plan, ready, failed or timeout once the object has reconciled its current spec.

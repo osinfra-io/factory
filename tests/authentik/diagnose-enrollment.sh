@@ -5,4 +5,4 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/shared.sh"
 require_local_cluster
 start_admin_forward
-python3 -B "${LOCAL_DIR}/diagnose-enrollment.py" "${WORK_DIR}"
+go run -C "${LOCAL_DIR}/.." ./cmd/authentik diagnose-enrollment "${WORK_DIR}"

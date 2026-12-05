@@ -20,6 +20,8 @@ mock_mismatched_helm_release=""
 mock_parent_conditions=""
 mock_istio_namespace_owner=""
 mock_istio_releases=""
+mock_helm_list_error=false
+mock_manifest_lookup="absent"
 docker() {
   [ "${1:-}" = "info" ]
 }
@@ -27,6 +29,21 @@ docker() {
 kubectl() {
   if [ "${1:-}" = "--context=docker-desktop" ]; then
     shift
+  fi
+
+  if [[ " $* " == *" --ignore-not-found "* ]]; then
+    if [[ "${2:-}" == */* ]]; then
+      [ "${mock_manifest_lookup}" != error ] || return 1
+      if [ "${2:-} ${3:-}" = "${mock_resource}" ]; then
+        printf '%s\n' "${2}"
+      fi
+      return 0
+    fi
+    case "${mock_manifest_lookup}" in
+      absent) return 0 ;;
+      present) printf '%s\n' "httproute.gateway.networking.k8s.io/agentgateway-admin"; return 0 ;;
+      error) return 1 ;;
+    esac
   fi
 
   case "${1:-} ${2:-}" in
@@ -83,6 +100,7 @@ tofu() {
 
 helm() {
   if [ "${1:-}" = "list" ]; then
+    [ "${mock_helm_list_error}" = false ] || return 1
     printf '%s' "${mock_istio_releases}"
     return
   fi
@@ -125,6 +143,27 @@ assert_fails ensure_auth_resources_safe "${auth_test_state}"
 mock_resource="authorizationpolicies.security.istio.io $(auth_policy_name agentgateway)"
 assert_fails ensure_auth_resources_safe "${auth_test_state}"
 
+[ -z "$(manifest_state_addresses "${auth_test_state}")" ]
+: >"${auth_test_state}"
+[ -n "$(manifest_state_addresses "${auth_test_state}")" ]
+rm -f "${auth_test_state}"
+ln -s "${test_dir}/missing" "${auth_test_state}"
+(
+  # Called indirectly by manifest_state_addresses.
+  # shellcheck disable=SC2329
+  tofu() { return 1; }
+  assert_fails manifest_state_addresses "${auth_test_state}"
+)
+rm -f "${auth_test_state}"
+assert_fails manifest_state_addresses "${test_dir}/missing/state"
+
+ensure_manifest_state_or_absent "" kubernetes_manifest.agentgateway_admin httproute agentgateway-admin agentgateway
+mock_manifest_lookup="present"
+assert_fails ensure_manifest_state_or_absent "" kubernetes_manifest.agentgateway_admin httproute agentgateway-admin agentgateway
+ensure_manifest_state_or_absent kubernetes_manifest.agentgateway_admin kubernetes_manifest.agentgateway_admin httproute agentgateway-admin agentgateway
+mock_manifest_lookup="error"
+assert_fails ensure_manifest_state_or_absent "" kubernetes_manifest.agentgateway_admin httproute agentgateway-admin agentgateway
+
 mock_parent_conditions=$'gateway|other-namespace|True|True\nother-gateway|istio-ingress|True|True\ngateway|istio-ingress|True|False'
 [ "$(route_parent_conditions authentik authentik gateway istio-ingress)" = "True|False" ]
 mock_parent_conditions=$'gateway|other-namespace|True|False\ngateway|istio-ingress|False|True'
@@ -136,7 +175,17 @@ mock_parent_conditions="gateway|istio-ingress|True|True"
 [ "$(route_parent_conditions authentik authentik gateway istio-ingress)" = "True|True" ]
 
 mock_istio_namespace=true
+mock_manifest_lookup="absent"
 assert_fails assert_runtime_state_safe "${runtime_test_state}"
+mock_istio_namespace_owner="${OWNER_VALUE}"
+assert_runtime_state_safe "${runtime_test_state}"
+mock_helm_list_error=true
+assert_fails assert_runtime_state_safe "${runtime_test_state}"
+mock_helm_list_error=false
+mock_manifest_lookup="error"
+assert_fails assert_runtime_state_safe "${runtime_test_state}"
+mock_manifest_lookup="absent"
+mock_istio_namespace_owner=""
 : >"${runtime_test_state}"
 mock_empty_state=true
 assert_fails assert_runtime_state_safe "${runtime_test_state}"
@@ -172,15 +221,12 @@ assert_runtime_state_safe "${runtime_test_state}"
   }
   # shellcheck disable=SC2329
   kube() {
-    [ "$*" = "apply --filename=-" ] || exit 1
-    manifest="$(cat)" || exit 1
-    grep -Fq "local-gateway-stack-owner: ${OWNER_VALUE}" <<<"${manifest}" || exit 1
-    grep -Fq "name: istio-system" <<<"${manifest}" || exit 1
-    calls+="owned-namespace "
+    [ "$*" = "get namespace istio-system" ] || exit 1
+    calls+="namespace-present "
   }
   # shellcheck disable=SC2329
   tofu() {
-    [ "${calls}" = "init state-check owner-check owned-namespace " ] || exit 1
+    [ "${calls}" = "init state-check owner-check namespace-present " ] || exit 1
     return 1
   }
   # Exercise namespace ownership even when the subsequent runtime apply fails.
@@ -190,7 +236,7 @@ assert_runtime_state_safe "${runtime_test_state}"
     echo "Expected simulated runtime apply to fail" >&2
     exit 1
   fi
-  [ "${calls}" = "init state-check owner-check owned-namespace " ]
+  [ "${calls}" = "init state-check owner-check namespace-present " ]
 )
 
 echo "Local fixture ownership tests passed."

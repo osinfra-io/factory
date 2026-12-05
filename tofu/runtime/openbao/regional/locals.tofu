@@ -19,7 +19,7 @@ locals {
           "networking.gke.io/app-protocols" = jsonencode({ "https" = "HTTPS" })
         }
         name      = "openbao-mcs"
-        namespace = kubernetes_namespace_v1.openbao[instance_key].metadata[0].name
+        namespace = local.namespace
       }
       spec = {
         clusters = local.multi_cluster_service_clusters
@@ -54,6 +54,8 @@ locals {
       link = "us-east1/${local.cluster.team}-us-east1-b"
     }
   ]
+
+  namespace = "openbao"
 
   project = local.cluster.project_id
 

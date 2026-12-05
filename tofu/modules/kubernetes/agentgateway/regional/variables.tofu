@@ -2,7 +2,7 @@
 # https://opentofu.org/docs/language/values/variables
 
 variable "agentgateway_version" {
-  default     = "v1.6.0"
+  default     = "v1.8.1"
   description = "agentgateway Helm chart version"
   type        = string
 }

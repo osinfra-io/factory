@@ -2,7 +2,6 @@
 
 set -euo pipefail
 
-readonly OWNER_NAME="local-gateway-stack-owner"
 readonly FIXTURE_NAMESPACE="floor-fixture"
 readonly PLAN_ID_PATTERN='^plan-.+-[0-9a-f]{10}$'
 readonly WAIT_SECONDS=300
@@ -190,9 +189,8 @@ reconcile_floor_kustomization() {
   done
 }
 
-assert_docker_desktop_kind_cluster || fail "Kubernetes is not backed by the Docker Desktop Kind cluster"
-assert_local_gateway_stack_owner "${OWNER_NAME}" kube-system "${OWNER_VALUE}" ||
-  fail "cluster ownership marker does not match"
+assert_docker_desktop_kind_cluster
+assert_local_gateway_stack_owner
 
 # Flux and tofu-controller run off the ambient mesh.
 dataplane_mode="$(kubectl get namespace flux-system \
