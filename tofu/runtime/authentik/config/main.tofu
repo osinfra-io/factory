@@ -12,6 +12,9 @@ module "authentik_config" {
   }
 
   browser_group_policy_bindings       = local.browser_group_policy_bindings
+  flux_additional_redirect_uris       = local.flux_additional_redirect_uris
+  flux_application_icon               = "https://docs.osinfra.io/img/authentik/applications/flux.svg"
+  flux_hostname                       = local.flux_hostname
   google_internal_domains             = ["osinfra.io"]
   google_oauth_client_id              = var.google_oauth_client_id
   google_oauth_client_secret          = var.google_oauth_client_secret

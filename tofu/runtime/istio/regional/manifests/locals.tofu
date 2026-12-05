@@ -87,6 +87,29 @@ locals {
     }
   }
 
+  flux_namespace = "flux-system"
+
+  flux_hostname = "flux.${local.global.team_hostname}"
+
+  flux_regional_hostname = "${local.location}.${local.flux_hostname}"
+
+  flux_routes = {
+    "flux-${local.team_subdomain}" = {
+      backend_namespace = local.flux_namespace
+      backend_port      = 9080
+      backend_service   = "flux-operator"
+      host              = local.flux_hostname
+      path              = "/"
+    }
+    "flux-${local.team_subdomain}-${local.location}" = {
+      backend_namespace = local.flux_namespace
+      backend_port      = 9080
+      backend_service   = "flux-operator"
+      host              = local.flux_regional_hostname
+      path              = "/"
+    }
+  }
+
   # The paired region for multi-region failover.
   failover_to_region = module.core_helpers.region == "us-east1" ? "us-east4" : "us-east1"
 
@@ -150,6 +173,32 @@ locals {
       required_groups = local.factory_health_policy.required_groups
       required_roles  = []
     },
+    {
+      audiences    = []
+      host         = local.flux_hostname
+      key          = "${local.cluster.team}-flux-flux-${local.team_subdomain}-global"
+      mode         = "browser"
+      path         = "/"
+      public_paths = []
+      required_groups = [
+        "${local.cluster.team}: Flux Readers",
+        "${local.cluster.team}: Flux Admins",
+      ]
+      required_roles = []
+    },
+    {
+      audiences    = []
+      host         = local.flux_regional_hostname
+      key          = "${local.cluster.team}-flux-flux-${local.team_subdomain}-zonal"
+      mode         = "browser"
+      path         = "/"
+      public_paths = []
+      required_groups = [
+        "${local.cluster.team}: Flux Readers",
+        "${local.cluster.team}: Flux Admins",
+      ]
+      required_roles = []
+    },
   ]
 
   global = data.terraform_remote_state.global.outputs
@@ -205,6 +254,7 @@ locals {
     module.agentgateway_admin.routes,
     local.authentik_routes,
     local.factory_health_routes,
+    local.flux_routes,
     try(module.gateway_auth["this"].callback_routes, {}),
   )
 

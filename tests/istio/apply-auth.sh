@@ -34,5 +34,11 @@ ensure_manifest_state_or_absent "${addresses}" module.istio_manifests.kubernetes
 ensure_manifest_state_or_absent "${addresses}" module.istio_manifests.kubernetes_manifest.istio_kubernetes_default_destination_rule destinationrule kubernetes-default istio-system
 ensure_manifest_state_or_absent "${addresses}" module.istio_manifests.kubernetes_manifest.istio_peer_authentication peerauthentication default istio-system
 ensure_manifest_state_or_absent "${addresses}" kubernetes_service_v1.agentgateway_admin service agentgateway-proxy-admin agentgateway
+if ! grep --fixed-strings --line-regexp --quiet -- kubernetes_namespace_v1.flux_system <<<"${addresses}"; then
+  existing_namespace="$(kube get namespace flux-system --ignore-not-found --output=name)" ||
+    die "Cannot inspect namespace flux-system"
+  [ -z "${existing_namespace}" ] ||
+    die "Existing namespace flux-system is not in the Istio manifests state; refusing to adopt it"
+fi
 tofu -chdir="${LOCAL_DIR}/regional/manifests" apply -auto-approve \
   -var-file="${LOCAL_DIR}/../../tofu/foundation/teams/factory.tfvars"

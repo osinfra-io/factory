@@ -233,6 +233,42 @@ variable "google_oauth_client_secret" {
   type        = string
 }
 
+variable "flux_additional_redirect_uris" {
+  default     = []
+  description = "Additional exact OAuth2 callback URLs for location-specific Flux Web UI hostnames"
+  type        = set(string)
+
+  validation {
+    condition = length(var.flux_additional_redirect_uris) == 0 ? true : (
+      var.flux_hostname != null &&
+      alltrue([
+        for uri in var.flux_additional_redirect_uris :
+        can(regex("^https://[a-z0-9.-]+/oauth2/callback$", uri))
+      ])
+    )
+    error_message = "Additional Flux redirect URIs must be unique HTTPS /oauth2/callback URLs and require a Flux hostname."
+  }
+}
+
+variable "flux_application_icon" {
+  default     = null
+  description = "Optional icon URL for the Flux Web UI application"
+  nullable    = true
+  type        = string
+}
+
+variable "flux_hostname" {
+  default     = null
+  description = "Public Flux Web UI hostname used to register OIDC callbacks; null disables the dedicated Flux application"
+  nullable    = true
+  type        = string
+
+  validation {
+    condition     = var.flux_hostname == null ? true : can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.flux_hostname))
+    error_message = "The flux_hostname must be a lowercase DNS hostname without a scheme, path, or trailing dot."
+  }
+}
+
 variable "invalidation_flow_slug" {
   default     = "default-provider-invalidation-flow"
   description = "The slug of the authentik invalidation flow to use for the providers"

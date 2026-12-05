@@ -216,8 +216,14 @@ locals {
 
   environment_zone_name = replace(local.environment_domain, ".", "-")
 
+  flux_hostname_output = "flux.${local.team_hostname_output}"
+
   gateway_dns = {
     (trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")) = {
+      managed_zone = local.assembly.team_dns[var.team].name
+      project      = local.assembly.shared_vpc.host_project_id
+    }
+    (local.flux_hostname_output) = {
       managed_zone = local.assembly.team_dns[var.team].name
       project      = local.assembly.shared_vpc.host_project_id
     }

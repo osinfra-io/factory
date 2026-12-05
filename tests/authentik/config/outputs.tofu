@@ -40,3 +40,19 @@ output "openbao_issuer_url" {
   description = "Local OpenBao OIDC issuer URL"
   value       = module.authentik_config.openbao_issuer_url
 }
+
+output "flux_client_id" {
+  description = "Local Flux OIDC client ID"
+  value       = module.authentik_config.flux_client_id
+}
+
+output "flux_client_secret" {
+  description = "Local Flux OIDC client secret"
+  sensitive   = true
+  value       = module.authentik_config.flux_client_secret
+}
+
+output "flux_issuer_url" {
+  description = "Local Flux OIDC issuer URL"
+  value       = module.authentik_config.flux_issuer_url
+}

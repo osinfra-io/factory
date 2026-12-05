@@ -32,6 +32,8 @@ export TF_VAR_flux_sync_url="${FLOOR_CONFIG_REPO}"
 docker info >/dev/null 2>&1 || fail "Docker daemon is not available"
 assert_docker_desktop_kind_cluster
 assert_local_gateway_stack_owner
+kubectl get namespace flux-system >/dev/null ||
+  fail "the Flux namespace is missing; run tests/istio/apply-auth.sh first"
 
 if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ]; then
   [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ] &&
@@ -53,11 +55,37 @@ else
   unset TF_VAR_flux_github_app_secret_name
 fi
 
+AUTHENTIK_CONFIG_DIR="${SCRIPT_DIR}/../authentik/config"
+AUTHENTIK_CONFIG_STATE="${SCRIPT_DIR}/../authentik/.work/config/terraform.tfstate"
+if [ -f "${AUTHENTIK_CONFIG_STATE}" ]; then
+  AUTHENTIK_CA_FILE="${SCRIPT_DIR}/../istio/.work/gateway-localhost.crt"
+  [ -s "${AUTHENTIK_CA_FILE}" ] || fail "the local gateway certificate is missing; run tests/istio/setup.sh first"
+  AUTHENTIK_OUTPUTS="$(tofu -chdir="${AUTHENTIK_CONFIG_DIR}" output -state="${AUTHENTIK_CONFIG_STATE}" -json)"
+  AUTHENTIK_GATEWAY_IP="$(kubectl get service gateway --namespace=istio-ingress --output=jsonpath='{.spec.clusterIP}')"
+  [ -n "${AUTHENTIK_GATEWAY_IP}" ] || fail "the local Istio gateway ClusterIP is missing"
+  export TF_VAR_flux_oauth2_enabled="true"
+  TF_VAR_flux_oauth2_authentik_ca_certificate="$(cat "${AUTHENTIK_CA_FILE}")"
+  export TF_VAR_flux_oauth2_authentik_ca_certificate
+  FLUX_OAUTH2_CLIENT_ID="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_id.value')"
+  FLUX_OAUTH2_CLIENT_SECRET="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_client_secret.value')"
+  FLUX_OAUTH2_ISSUER_URL="$(printf '%s' "${AUTHENTIK_OUTPUTS}" | jq --raw-output '.flux_issuer_url.value')"
+  export TF_VAR_flux_oauth2_client_id="${FLUX_OAUTH2_CLIENT_ID}"
+  export TF_VAR_flux_oauth2_client_secret="${FLUX_OAUTH2_CLIENT_SECRET}"
+  export TF_VAR_flux_oauth2_issuer_url="${FLUX_OAUTH2_ISSUER_URL}"
+fi
+
 mkdir -p "${WORK_DIR}"
 tofu_stage regional init -reconfigure -backend-config="path=${WORK_DIR}/regional.tfstate" -input=false
 assert_default_workspace regional
 assert_helm_state_or_absent regional module.flux_operator.helm_release.flux_operator flux-operator flux-system
 tofu_stage regional apply -auto-approve -input=false
+if [ -n "${AUTHENTIK_GATEWAY_IP:-}" ]; then
+  kubectl patch deployment flux-operator --namespace=flux-system --type=merge \
+    --patch "{\"spec\":{\"template\":{\"spec\":{\"hostAliases\":[{\"ip\":\"${AUTHENTIK_GATEWAY_IP}\",\"hostnames\":[\"authentik.localhost\"]}]}}}}" ||
+    fail "could not configure authentik.localhost resolution in the Flux Operator Pod"
+  kubectl rollout status deployment/flux-operator --namespace=flux-system --timeout=120s ||
+    fail "the Flux Operator Pod did not restart with authentik.localhost resolution"
+fi
 kubectl wait --for=condition=Established crd/fluxinstances.fluxcd.controlplane.io --timeout=120s ||
   fail "the FluxInstance CRD did not become established"
 

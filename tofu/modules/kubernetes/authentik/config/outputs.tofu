@@ -81,6 +81,22 @@ output "google_oauth_source_enabled" {
   value       = local.google_oauth_enabled
 }
 
+output "flux_client_id" {
+  description = "The OAuth2 client ID for the Flux Web UI, or null when its OIDC application is disabled"
+  value       = local.flux_client_id_output
+}
+
+output "flux_client_secret" {
+  description = "The sensitive OAuth2 client secret for the Flux Web UI, or null when its OIDC application is disabled"
+  sensitive   = true
+  value       = local.flux_client_secret_output
+}
+
+output "flux_issuer_url" {
+  description = "The provider-specific authentik OIDC issuer URL for Flux, or null when its OIDC application is disabled"
+  value       = local.flux_issuer_url
+}
+
 output "issuer_url" {
   description = "The authentik OIDC issuer URL for the gateway application"
   value       = local.issuer_url

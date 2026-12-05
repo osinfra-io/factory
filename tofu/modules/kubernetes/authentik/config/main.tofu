@@ -51,6 +51,17 @@ resource "authentik_application" "openbao" {
   slug              = "openbao"
 }
 
+resource "authentik_application" "flux" {
+  lifecycle {
+    enabled = local.flux_oidc_enabled
+  }
+
+  meta_icon         = var.flux_application_icon
+  name              = "Flux"
+  protocol_provider = authentik_provider_oauth2.flux.id
+  slug              = "flux"
+}
+
 # authentik Brand
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/brand
 
@@ -397,6 +408,31 @@ resource "authentik_provider_oauth2" "openbao" {
 
   signing_key = data.authentik_certificate_key_pair.signing.id
   sub_mode    = "user_uuid"
+}
+
+resource "authentik_provider_oauth2" "flux" {
+  lifecycle {
+    enabled = local.flux_oidc_enabled
+  }
+
+  allowed_redirect_uris = local.flux_redirect_uris
+  authorization_flow    = data.authentik_flow.authorization.id
+  client_id             = "flux"
+  client_type           = "confidential"
+  grant_types           = ["authorization_code", "refresh_token"]
+  invalidation_flow     = data.authentik_flow.invalidation.id
+  issuer_mode           = "per_provider"
+  name                  = "flux"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
 }
 
 # authentik Proxy Provider (forward-auth)
