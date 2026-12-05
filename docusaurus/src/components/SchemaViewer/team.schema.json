@@ -97,7 +97,7 @@
       "description": "GitHub child team memberships. The four standard teams are required for every team, and every standard or custom child team must have at least one maintainer.",
       "type": "object",
       "required": [
-        "non-production-approvers",
+        "development-approvers",
         "production-approvers",
         "repository-administrators",
         "sandbox-approvers"
@@ -403,12 +403,12 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "non-production",
+            "development",
             "production",
             "sandbox"
           ],
           "properties": {
-            "non-production": {
+            "development": {
               "$ref": "#/$defs/authentikAdminMemberList"
             },
             "production": {
@@ -434,12 +434,12 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "non-production",
+            "development",
             "production",
             "sandbox"
           ],
           "properties": {
-            "non-production": {
+            "development": {
               "$ref": "#/$defs/authentikAdminMemberList"
             },
             "production": {
@@ -462,7 +462,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "non-production": {
+            "development": {
               "$ref": "#/$defs/authentikMemberList"
             },
             "production": {
@@ -499,7 +499,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "non-production": {"$ref": "#/$defs/authentikMemberList"},
+            "development": {"$ref": "#/$defs/authentikMemberList"},
             "production": {"$ref": "#/$defs/authentikMemberList"},
             "sandbox": {"$ref": "#/$defs/authentikMemberList"}
           }
@@ -516,7 +516,7 @@
           "properties": {
             "members": {
               "properties": {
-                "non-production": {
+                "development": {
                   "contains": {
                     "const": "brett@osinfra.io"
                   }
@@ -634,11 +634,11 @@
       }
     },
     "envScopedGoogleGroupsWithOwner": {
-      "description": "Required sandbox, non-production, and production Google groups, each with at least one owner.",
+      "description": "Required sandbox, development, and production Google groups, each with at least one owner.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "non-production",
+        "development",
         "production",
         "sandbox"
       ],
@@ -646,7 +646,7 @@
         "sandbox": {
           "$ref": "#/$defs/googleGroupWithOwner"
         },
-        "non-production": {
+        "development": {
           "$ref": "#/$defs/googleGroupWithOwner"
         },
         "production": {
@@ -655,14 +655,14 @@
       }
     },
     "envScopedGoogleGroups": {
-      "description": "Google Cloud Identity group memberships scoped to deployment environments. Each present key (sandbox, non-production, production) configures the group membership for that environment. Omit an environment key if no group membership is needed for it.",
+      "description": "Google Cloud Identity group memberships scoped to deployment environments. Each present key (sandbox, development, production) configures the group membership for that environment. Omit an environment key if no group membership is needed for it.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "sandbox": {
           "$ref": "#/$defs/googleGroup"
         },
-        "non-production": {
+        "development": {
           "$ref": "#/$defs/googleGroup"
         },
         "production": {
@@ -746,7 +746,7 @@
           }
         },
         "name": {
-          "description": "Display name of the environment as shown in the GitHub Actions UI (e.g. production, non-production).",
+          "description": "Display name of the environment as shown in the GitHub Actions UI (e.g. production, development).",
           "type": "string"
         },
         "reviewers": {

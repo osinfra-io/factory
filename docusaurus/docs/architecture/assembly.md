@@ -29,11 +29,11 @@ their DNS records. Runtime consumes the regional `runtime_networks` outputs to
 create GKE clusters.
 
 The Sandbox Floor configuration contains the main workspace and regional
-workspaces for `us-east1` and `us-east4`. Non-Production and Production also
+workspaces for `us-east1` and `us-east4`. Development and Production also
 have inputs and regional overlays; those overlays configure their regional
 workspaces to apply after approval.
 
 Environment DNS domains are `sb.osinfra.io` for Sandbox,
-`nonprod.osinfra.io` for Non-Production, and `osinfra.io` for Production. The
+`dev.osinfra.io` for Development, and `osinfra.io` for Production. The
 Production-owned parent zone must publish the verified Sandbox and
-Non-Production nameservers for public delegation.
+Development nameservers for public delegation.

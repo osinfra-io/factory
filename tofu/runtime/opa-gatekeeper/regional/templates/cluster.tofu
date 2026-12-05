@@ -50,7 +50,7 @@ locals {
 
   location = "${coalesce(module.core_helpers.region, "unsupported")}-${coalesce(module.core_helpers.zone, "x")}"
 
-  workspace_valid = can(regex("^us-east[14]-[a-f]-runtime-${local.stage}-(sandbox|non-production|production)$", terraform.workspace))
+  workspace_valid = can(regex("^us-east[14]-[a-f]-runtime-${local.stage}-(sandbox|development|production)$", terraform.workspace))
 }
 
 provider "helm" {

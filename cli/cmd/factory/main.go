@@ -42,7 +42,7 @@ func run() error {
 	}
 
 	fs := flag.NewFlagSet("factory", flag.ExitOnError)
-	envName := fs.String("env", config.DefaultEnvironment, "environment to connect to (local, sandbox, non-production, production)")
+	envName := fs.String("env", config.DefaultEnvironment, "environment to connect to (local, sandbox, development, production)")
 	path := fs.String("config", "", "config file (default: user config dir/factory/config.json)")
 	_ = fs.Parse(args)
 

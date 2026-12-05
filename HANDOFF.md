@@ -2,7 +2,7 @@
 
 ## End goal
 
-Build a new, environment-first platform in the Factory monorepo. Replace the Production-only Logos workflow with separate Sandbox, Non-Production, and Production deployment paths. The implementation direction moved from GitHub Actions to **Flux**: start on the local Factory Floor, bootstrap Sandbox first, then hand each environment over to its own execution environment so it can manage itself.
+Build a new, environment-first platform in the Factory monorepo. Replace the Production-only Logos workflow with separate Sandbox, Development, and Production deployment paths. The implementation direction moved from GitHub Actions to **Flux**: start on the local Factory Floor, bootstrap Sandbox first, then hand each environment over to its own execution environment so it can manage itself.
 
 The policy direction is still environment-level baselines with narrowly scoped exceptions where needed. Specific organization policy controls were deliberately deferred. The original Logos design included a team-type hierarchy; the current Factory baseline has **one team** and does not recreate that taxonomy.
 
@@ -27,10 +27,10 @@ Open items:
 - `authentik-config-sandbox` has a pending drift-only plan (group membership added by sign-ins); no resource changes.
 - Verify authentik and openbao OIDC sign-in end to end and run an factory-health failover check across regions.
 - Local testing applies separate copies of the stage config, so it does not test the real stages ([#6](https://github.com/osinfra-io/factory/issues/6)). This is also why some Sandbox applications lack icons.
-- Rename Non-Production to Development ([#5](https://github.com/osinfra-io/factory/issues/5)); not started.
+- Rename Development to Development ([#5](https://github.com/osinfra-io/factory/issues/5)); not started.
 - Scale Runtime to zero while idle ([#3](https://github.com/osinfra-io/factory/issues/3)). There is no automated up/down; see the Runtime README.
 - kagent and agent-substrate exist only as modules and local fixtures; pneuma has no equivalent, so they are future work.
-- Credentials: the openbao init keys are in `~/secrets/openbao-init-*.json`. The Google OAuth secret lives in the `floor-authentik-google-oauth` secret and the client ID in `tofu/runtime/authentik/config/google.auto.tfvars`. The live Production DNS NS records for `sb` and `nonprod` were corrected and are also committed in `production.tfvars`.
+- Credentials: the openbao init keys are in `~/secrets/openbao-init-*.json`. The Google OAuth secret lives in the `floor-authentik-google-oauth` secret and the client ID in `tofu/runtime/authentik/config/google.auto.tfvars`. The live Production DNS NS records for `sb` and `dev` were corrected and are also committed in `production.tfvars`.
 
 ## Work to date
 
@@ -64,5 +64,5 @@ Steps 1–5 are done for Sandbox. Steps 6–8 are the roadmap, not approval to d
 4. **Build Sandbox Assembly — done.** Use the Sandbox Foundation outputs and encrypted backend to bring over Corpus's project, networking, DNS, registry, identity, team state, and database capabilities. Review main first: the regional workspace cannot plan against its outputs until main has applied. See [Assembly](tofu/assembly/README.md) for the team contract and ownership boundaries.
 5. **Build Sandbox Runtime — done except the final verification and the constraints stage.** Once Assembly is verified, use its outputs to provision the Sandbox GKE and workload platform. Validate the runtime's identity, permissions, and readiness; local testing only proves local behavior, not GCP networking or workload identity.
 6. **Hand Sandbox reconciliation over to Sandbox.** Establish the in-environment Flux execution and verify it can plan and reconcile its own configuration with scoped credentials. Decide deliberate ownership and state handoff for anything still operated by the local seed. Avoid concurrent ownership; do not assume seed state has migrated.
-7. **Repeat for Non-Production, then Production.** Use the proven Sandbox pattern with separate execution, credentials, state, and approvals for each environment. Define the Flux promotion flow and confirm which organization-wide resources are shared rather than duplicated.
-8. **Complete cross-environment integration and governance.** Sandbox can create `sb.osinfra.io` without Production. Public DNS delegation is a separate operation owned by the Production `osinfra.io` parent zone; compare the assigned Sandbox and Non-Production nameservers before updating delegation rather than copying old values. Choose concrete organization policies and any exceptions explicitly, then add them under the agreed ownership model.
+7. **Repeat for Development, then Production.** Use the proven Sandbox pattern with separate execution, credentials, state, and approvals for each environment. Define the Flux promotion flow and confirm which organization-wide resources are shared rather than duplicated.
+8. **Complete cross-environment integration and governance.** Sandbox can create `sb.osinfra.io` without Production. Public DNS delegation is a separate operation owned by the Production `osinfra.io` parent zone; compare the assigned Sandbox and Development nameservers before updating delegation rather than copying old values. Choose concrete organization policies and any exceptions explicitly, then add them under the agreed ownership model.

@@ -1,8 +1,8 @@
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
-  name: bootstrap-non-production
-  namespace: bootstrap-non-production
+  name: bootstrap-development
+  namespace: bootstrap-development
 spec:
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
@@ -18,6 +18,6 @@ spec:
   serviceAccountName: tf-bootstrap
   sourceRef:
     kind: GitRepository
-    name: bootstrap-non-production
+    name: bootstrap-development
   storeReadablePlan: json
-  workspace: bootstrap-non-production
+  workspace: bootstrap-development

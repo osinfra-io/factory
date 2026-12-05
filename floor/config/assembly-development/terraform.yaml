@@ -1,16 +1,16 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: assembly-non-production-backend
-  namespace: bootstrap-non-production
+  name: assembly-development-backend
+  namespace: bootstrap-development
 data:
   prefix: assembly
 ---
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
-  name: assembly-non-production
-  namespace: bootstrap-non-production
+  name: assembly-development
+  namespace: bootstrap-development
 spec:
   backendConfig:
     customConfiguration: |
@@ -21,9 +21,9 @@ spec:
       keys:
         - bucket
     - kind: ConfigMap
-      name: assembly-non-production-backend
+      name: assembly-development-backend
   dependsOn:
-    - name: foundation-non-production
+    - name: foundation-development
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
@@ -42,7 +42,7 @@ spec:
     name: foundation-source
   storeReadablePlan: json
   tfVarsFiles:
-    - tofu/assembly/environments/non-production.tfvars
+    - tofu/assembly/environments/development.tfvars
     - tofu/foundation/teams/factory.tfvars
   varsFrom:
     - kind: ConfigMap
@@ -51,4 +51,4 @@ spec:
       name: foundation-bootstrap-inputs
       varsKeys:
         - google_quota_project
-  workspace: assembly-main-non-production
+  workspace: assembly-main-development

@@ -1,8 +1,8 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: bootstrap-non-production
-  namespace: bootstrap-non-production
+  name: bootstrap-development
+  namespace: bootstrap-development
 spec:
   interval: 1m
   ref:

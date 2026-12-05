@@ -3,4 +3,4 @@ kind: Namespace
 metadata:
   labels:
     app.kubernetes.io/managed-by: factory-floor
-  name: bootstrap-non-production
+  name: bootstrap-development

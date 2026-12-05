@@ -38,7 +38,7 @@ resource "google_project" "bootstrap" {
 
     precondition {
       condition     = contains(keys(local.environment_folders), coalesce(module.core_helpers.environment, "unsupported"))
-      error_message = "Use a bootstrap-<environment> workspace for sandbox, non-production, or production."
+      error_message = "Use a bootstrap-<environment> workspace for sandbox, development, or production."
     }
   }
 

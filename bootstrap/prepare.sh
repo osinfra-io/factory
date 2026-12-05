@@ -12,10 +12,10 @@ readonly ENVIRONMENT="${1:-sandbox}"
 
 case "${ENVIRONMENT}" in
   sandbox) FOLDER_ID=567188438944 ENV_SHORT=sb ;;
-  non-production) FOLDER_ID=851025769053 ENV_SHORT=nonprod ;;
+  development) FOLDER_ID=851025769053 ENV_SHORT=dev ;;
   production) FOLDER_ID=1093631952702 ENV_SHORT=prod ;;
   *)
-    echo "usage: prepare.sh [sandbox|non-production|production]" >&2
+    echo "usage: prepare.sh [sandbox|development|production]" >&2
     exit 1
     ;;
 esac

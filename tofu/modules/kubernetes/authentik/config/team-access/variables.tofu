@@ -6,8 +6,8 @@ variable "environment" {
   type        = string
 
   validation {
-    condition     = contains(["non-production", "production", "sandbox"], var.environment)
-    error_message = "Application access requires sandbox, non-production, or production."
+    condition     = contains(["development", "production", "sandbox"], var.environment)
+    error_message = "Application access requires sandbox, development, or production."
   }
 }
 
@@ -19,9 +19,9 @@ variable "teams" {
       label       = optional(string)
       name        = optional(string)
       members = optional(object({
-        non-production = optional(list(string), [])
-        production     = optional(list(string), [])
-        sandbox        = optional(list(string), [])
+        development = optional(list(string), [])
+        production  = optional(list(string), [])
+        sandbox     = optional(list(string), [])
       }), {})
     })), {})
   }))
@@ -46,7 +46,7 @@ variable "teams" {
     condition = alltrue(flatten([
       for team in values(var.teams) : [
         for group in values(team.authentik_groups) : [
-          for members in [group.members.non-production, group.members.production, group.members.sandbox] :
+          for members in [group.members.development, group.members.production, group.members.sandbox] :
           length(members) == length(distinct(members)) && alltrue([
             for email in members : can(regex("^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\\.[a-z0-9-]+)+$", email))
           ])

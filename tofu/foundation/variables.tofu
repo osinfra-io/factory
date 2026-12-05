@@ -6,8 +6,8 @@ variable "environment" {
   type        = string
 
   validation {
-    condition     = contains(["non-production", "production", "sandbox"], var.environment)
-    error_message = "The environment must be sandbox, non-production, or production."
+    condition     = contains(["development", "production", "sandbox"], var.environment)
+    error_message = "The environment must be sandbox, development, or production."
   }
 }
 

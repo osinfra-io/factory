@@ -5,7 +5,7 @@ description: The current bootstrap sequence and target state handoff for Factory
 
 # Environment lifecycle
 
-The planned rollout uses the Local Floor to bootstrap Sandbox, Non-Production,
+The planned rollout uses the Local Floor to bootstrap Sandbox, Development,
 and Production through Assembly, in that order. Public DNS delegation is a gate
 before Runtime. Runtime is then brought up in the same environment order. After
 all three Runtime stages are ready, each environment's operational state can be
@@ -28,33 +28,33 @@ flowchart TD
 
   subgraph before_runtime["Wave 1 — Local Floor bootstraps through Assembly"]
     sandbox["Sandbox<br/>Seed, Foundation, Assembly main + regional"]:::bootstrap
-    nonprod["Non-Production<br/>Environment setup, Foundation, Assembly main + regional"]:::bootstrap
+    dev["Development<br/>Environment setup, Foundation, Assembly main + regional"]:::bootstrap
     production["Production<br/>Environment setup, Foundation, Assembly main + regional"]:::bootstrap
-    sandbox --> nonprod --> production
+    sandbox --> dev --> production
   end
   start --> sandbox
 
   production --> assembly_ready["All environments have DNS zones and nameserver outputs"]:::gate
-  assembly_ready --> delegate["Update the Production-owned parent zone<br/>with verified Sandbox and Non-Production nameservers"]:::bootstrap
+  assembly_ready --> delegate["Update the Production-owned parent zone<br/>with verified Sandbox and Development nameservers"]:::bootstrap
   delegate --> dns_ready["DNS delegation is publicly resolvable"]:::gate
 
   subgraph runtime_wave["Wave 2 — Runtime, in order"]
     sandbox_runtime["Sandbox Runtime"]:::runtime
-    nonprod_runtime["Non-Production Runtime"]:::runtime
+    dev_runtime["Development Runtime"]:::runtime
     production_runtime["Production Runtime"]:::runtime
-    sandbox_runtime --> nonprod_runtime --> production_runtime
+    sandbox_runtime --> dev_runtime --> production_runtime
   end
   dns_ready --> sandbox_runtime
   start -. "Local Floor applies Runtime" .-> sandbox_runtime
-  start -. "Local Floor applies Runtime" .-> nonprod_runtime
+  start -. "Local Floor applies Runtime" .-> dev_runtime
   start -. "Local Floor applies Runtime" .-> production_runtime
 
   production_runtime --> all_ready["All three Runtime stages are ready"]:::gate
   all_ready --> sandbox_state["Migrate Sandbox operational state<br/>to its environment backend"]:::state
-  all_ready --> nonprod_state["Migrate Non-Production operational state<br/>to its environment backend"]:::state
+  all_ready --> dev_state["Migrate Development operational state<br/>to its environment backend"]:::state
   all_ready --> production_state["Migrate Production operational state<br/>to its environment backend"]:::state
   sandbox_state --> sandbox_floor["Sandbox Floor takes over reconciliation"]:::floor
-  nonprod_state --> nonprod_floor["Non-Production Floor takes over reconciliation"]:::floor
+  dev_state --> dev_floor["Development Floor takes over reconciliation"]:::floor
   production_state --> production_floor["Production Floor takes over reconciliation"]:::floor
 ```
 
@@ -85,12 +85,12 @@ flowchart LR
     sandbox_floor -. "reconciles" .-> sandbox_work
     sandbox_floor -. "uses" .-> sandbox_state
   end
-  subgraph nonprod["Non-Production"]
-    nonprod_floor["Non-Production Floor"]:::floor
-    nonprod_work["Foundation, Assembly, Runtime"]:::environment
-    nonprod_state["Non-Production credentials and state"]:::state
-    nonprod_floor -. "reconciles" .-> nonprod_work
-    nonprod_floor -. "uses" .-> nonprod_state
+  subgraph dev["Development"]
+    dev_floor["Development Floor"]:::floor
+    dev_work["Foundation, Assembly, Runtime"]:::environment
+    dev_state["Development credentials and state"]:::state
+    dev_floor -. "reconciles" .-> dev_work
+    dev_floor -. "uses" .-> dev_state
   end
   subgraph production["Production"]
     production_floor["Production Floor"]:::floor
@@ -101,7 +101,7 @@ flowchart LR
   end
 
   repo -. "environment config" .-> sandbox_floor
-  repo -. "environment config" .-> nonprod_floor
+  repo -. "environment config" .-> dev_floor
   repo -. "environment config" .-> production_floor
 ```
 

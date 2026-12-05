@@ -15,14 +15,14 @@ locals {
   env = local.environment != null ? lookup(local.env_map, local.environment, "none") : null
 
   env_map = {
-    "non-production" = "nonprod"
-    "production"     = "prod"
-    "sandbox"        = "sb"
+    "development" = "dev"
+    "production"  = "prod"
+    "sandbox"     = "sb"
   }
 
   environment = local.parsed_workspace.environment
 
-  environment_regex = "-(non-production|sandbox|production)$"
+  environment_regex = "-(development|sandbox|production)$"
 
   parsed_workspace = (
     local.workspace == "default" ?

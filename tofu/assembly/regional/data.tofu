@@ -9,7 +9,7 @@ data "terraform_remote_state" "assembly" {
   lifecycle {
     precondition {
       condition     = local.regional_workspace_valid
-      error_message = "Use a regional Assembly workspace for us-east1 or us-east4 in Sandbox, Non-Production, or Production."
+      error_message = "Use a regional Assembly workspace for us-east1 or us-east4 in Sandbox, Development, or Production."
     }
   }
 }

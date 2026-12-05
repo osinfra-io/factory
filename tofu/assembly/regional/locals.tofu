@@ -41,7 +41,7 @@ locals {
 
   regional_subnets = lookup(local.main.regional_subnets, module.core_helpers.region, {})
 
-  regional_workspace_valid = can(regex("^us-east[14]-assembly-(sandbox|non-production|production)$", terraform.workspace))
+  regional_workspace_valid = can(regex("^us-east[14]-assembly-(sandbox|development|production)$", terraform.workspace))
 
   runtime_networks = {
     for key, subnet in local.regional_subnets : key => {

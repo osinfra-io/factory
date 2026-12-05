@@ -34,7 +34,7 @@ When configured, GitHub OIDC grants registry publishing
 for specific numeric repository IDs; it does not grant infrastructure
 deployment, billing, or backend access. Floor owns deployment. Team backend
 access does not grant access to Foundation or Assembly state. The Production parent zone
-still owns delegation of `sb.osinfra.io` and `nonprod.osinfra.io`; it can use the main `public_dns` output
+still owns delegation of `sb.osinfra.io` and `dev.osinfra.io`; it can use the main `public_dns` output
 after a reviewed Sandbox apply. Assembly does not adopt legacy resources.
 
 The Sandbox configuration defines the shared host project and network and the
@@ -52,16 +52,16 @@ runner access has been configured.
 The shared host and Factory workload project IDs both follow `factory-tfXXX-sb`:
 the team key is the prefix, and each project gets its own three random
 hexadecimal digits at apply time. Floor defines `us-east1` and `us-east4` regional workspaces
-for Sandbox, Non-Production, and Production. Include the matching
+for Sandbox, Development, and Production. Include the matching
 [regional overlay](../../floor/config/assembly-regional/) when bringing up
-Non-Production or Production. Each overlay needs its own `bootstrap-<env>`
+Development or Production. Each overlay needs its own `bootstrap-<env>`
 namespace, runner credentials, `foundation-source`, and backend ConfigMaps.
 Its `assembly-<env>` dependency must publish `assembly-main-<env>` state
 under the `assembly` backend prefix.
 
 Main and regional workspaces apply only after manual approval of their exact
 plans. Regional workspaces wait for their own environment's main Assembly
-outputs. The Non-Production and Production regional overlays also enable
+outputs. The Development and Production regional overlays also enable
 applies after approval.
 
 Run the mocked tests from the repository root without cloud credentials:
@@ -72,6 +72,6 @@ TF_WORKSPACE=assembly-main-sandbox tofu -chdir=tofu/assembly test \
 TF_WORKSPACE=us-east1-assembly-sandbox tofu -chdir=tofu/assembly/regional test
 ```
 
-Environment DNS domains are `sb.osinfra.io`, `nonprod.osinfra.io`, and `osinfra.io`
+Environment DNS domains are `sb.osinfra.io`, `dev.osinfra.io`, and `osinfra.io`
 (Production, the parent zone). Environment configuration does not establish
 whether any particular plan has been approved or applied.

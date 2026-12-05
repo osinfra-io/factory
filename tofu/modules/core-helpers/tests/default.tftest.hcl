@@ -102,7 +102,7 @@ run "default" {
   }
 }
 
-run "main_non_production" {
+run "main_development" {
   command = apply
 
   module {
@@ -110,22 +110,22 @@ run "main_non_production" {
   }
 
   variables {
-    workspace = "main-non-production"
+    workspace = "main-development"
   }
 
   assert {
-    condition     = output.environment == "non-production"
-    error_message = "Expected non-production for main-non-production workspace"
+    condition     = output.environment == "development"
+    error_message = "Expected development for main-development workspace"
   }
 
   assert {
     condition     = output.region == null
-    error_message = "Expected null for main-non-production workspace"
+    error_message = "Expected null for main-development workspace"
   }
 
   assert {
     condition     = output.zone == null
-    error_message = "Expected null for main-non-production workspace"
+    error_message = "Expected null for main-development workspace"
   }
 }
 
@@ -200,7 +200,7 @@ run "main_sandbox" {
   }
 }
 
-run "us_east1_a_non_production" {
+run "us_east1_a_development" {
   command = apply
 
   module {
@@ -208,22 +208,22 @@ run "us_east1_a_non_production" {
   }
 
   variables {
-    workspace = "us-east1-a-non-production"
+    workspace = "us-east1-a-development"
   }
 
   assert {
-    condition     = output.environment == "non-production"
-    error_message = "Expected non-production for us-east1-a-non-production workspace"
+    condition     = output.environment == "development"
+    error_message = "Expected development for us-east1-a-development workspace"
   }
 
   assert {
     condition     = output.region == "us-east1"
-    error_message = "Expected us-east1 for us-east1-a-non-production workspace"
+    error_message = "Expected us-east1 for us-east1-a-development workspace"
   }
 
   assert {
     condition     = output.zone == "a"
-    error_message = "Expected a for us-east1-a-non-production workspace"
+    error_message = "Expected a for us-east1-a-development workspace"
   }
 }
 
@@ -281,7 +281,7 @@ run "us_east1_a_sandbox" {
   }
 }
 
-run "us_east1_a_test_non_production" {
+run "us_east1_a_test_development" {
   command = apply
 
   module {
@@ -289,22 +289,22 @@ run "us_east1_a_test_non_production" {
   }
 
   variables {
-    workspace = "us-east1-a-test-non-production"
+    workspace = "us-east1-a-test-development"
   }
 
   assert {
-    condition     = output.environment == "non-production"
-    error_message = "Expected non-production for us-east1-a-test-non-production workspace"
+    condition     = output.environment == "development"
+    error_message = "Expected development for us-east1-a-test-development workspace"
   }
 
   assert {
     condition     = output.region == "us-east1"
-    error_message = "Expected us-east1 for us-east1-a-test-non-production workspace"
+    error_message = "Expected us-east1 for us-east1-a-test-development workspace"
   }
 
   assert {
     condition     = output.zone == "a"
-    error_message = "Expected a for us-east1-a-test-non-production workspace"
+    error_message = "Expected a for us-east1-a-test-development workspace"
   }
 }
 
@@ -362,7 +362,7 @@ run "us_east1_a_test_sandbox" {
   }
 }
 
-run "us_east1_non_production" {
+run "us_east1_development" {
   command = apply
 
   module {
@@ -370,22 +370,22 @@ run "us_east1_non_production" {
   }
 
   variables {
-    workspace = "us-east1-non-production"
+    workspace = "us-east1-development"
   }
 
   assert {
-    condition     = output.environment == "non-production"
-    error_message = "Expected non-production for us-east1-non-production workspace"
+    condition     = output.environment == "development"
+    error_message = "Expected development for us-east1-development workspace"
   }
 
   assert {
     condition     = output.region == "us-east1"
-    error_message = "Expected us-east1 for us-east1-non-production workspace"
+    error_message = "Expected us-east1 for us-east1-development workspace"
   }
 
   assert {
     condition     = output.zone == null
-    error_message = "Expected null for us-east1-non-production workspace"
+    error_message = "Expected null for us-east1-development workspace"
   }
 }
 

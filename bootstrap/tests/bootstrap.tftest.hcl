@@ -28,21 +28,21 @@ run "sandbox_seed" {
   }
 }
 
-run "non_production_seed" {
+run "development_seed" {
   command = plan
 
   override_module {
     target = module.core_helpers
     outputs = {
-      env         = "nonprod"
-      environment = "non-production"
+      env         = "dev"
+      environment = "development"
       labels      = {}
     }
   }
 
   assert {
-    condition     = google_project.bootstrap.folder_id == "851025769053" && google_project.bootstrap.project_id == "bootstrap-851025769053-nonprod"
-    error_message = "The seed project must live in the Non-Production folder."
+    condition     = google_project.bootstrap.folder_id == "851025769053" && google_project.bootstrap.project_id == "bootstrap-851025769053-dev"
+    error_message = "The seed project must live in the Development folder."
   }
 }
 

@@ -39,7 +39,7 @@ workspaces.
 
 Sandbox has bootstrap, Foundation, and Assembly configuration. Runtime
 configuration exists for the Sandbox `us-east1-b` and `us-east4-a` workspaces.
-Non-Production and Production also have bootstrap, Foundation, and Assembly
+Development and Production also have bootstrap, Foundation, and Assembly
 configuration, but no Runtime Floor workspaces are checked in for them. The
 Runtime root does not yet install cluster services or workload routes.
 

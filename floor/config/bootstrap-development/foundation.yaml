@@ -2,7 +2,7 @@ apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
   name: foundation-source
-  namespace: bootstrap-non-production
+  namespace: bootstrap-development
 spec:
   interval: 1m
   ref:
@@ -13,31 +13,31 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: foundation-bootstrap-backend
-  namespace: bootstrap-non-production
+  namespace: bootstrap-development
 data:
-  bucket: bootstrap-851025769053-nonprod-state
+  bucket: bootstrap-851025769053-dev-state
   prefix: foundation
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: foundation-bootstrap-inputs
-  namespace: bootstrap-non-production
+  namespace: bootstrap-development
 data:
-  environment: non-production
+  environment: development
   google_environment_root_folder_id: "851025769053"
-  google_quota_project: bootstrap-851025769053-nonprod
+  google_quota_project: bootstrap-851025769053-dev
 ---
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
   labels:
     app.kubernetes.io/component: foundation
-  name: foundation-non-production
-  namespace: bootstrap-non-production
+  name: foundation-development
+  namespace: bootstrap-development
 spec:
   dependsOn:
-    - name: bootstrap-non-production
+    - name: bootstrap-development
   tfVarsFiles:
     - tofu/foundation/teams/factory.tfvars
-  workspace: foundation-main-non-production
+  workspace: foundation-main-development
