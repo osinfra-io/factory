@@ -62,6 +62,10 @@ module "gateway_auth" {
 module "istio_manifests" {
   source = "../../../../tofu/modules/kubernetes/istio/regional/manifests"
 
+  depends_on = [
+    kubernetes_namespace_v1.flux_system,
+  ]
+
   failover_from_region = "docker-desktop"
   failover_to_region   = "docker-desktop-failover"
   routes               = local.routes
@@ -261,6 +265,16 @@ resource "kubernetes_manifest" "browser_policies" {
 
 resource "kubernetes_manifest" "inbound_header_strip_filter" {
   manifest = local.inbound_header_strip_filter_manifest
+}
+
+# Kubernetes Namespace Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
+
+resource "kubernetes_namespace_v1" "flux_system" {
+  metadata {
+    labels = local.owner_labels
+    name   = local.flux_namespace
+  }
 }
 
 # Kubernetes Service Resource

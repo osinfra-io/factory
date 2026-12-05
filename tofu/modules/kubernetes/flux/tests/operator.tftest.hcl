@@ -10,12 +10,7 @@ run "operator" {
 
   assert {
     condition     = helm_release.flux_operator.namespace == "flux-system" && !helm_release.flux_operator.create_namespace
-    error_message = "The Flux Operator must use the explicitly managed namespace."
-  }
-
-  assert {
-    condition     = kubernetes_namespace_v1.flux_system.metadata[0].name == "flux-system"
-    error_message = "The Flux namespace must exist before Helm installs the operator."
+    error_message = "The Flux Operator must use its existing namespace."
   }
 
   assert {

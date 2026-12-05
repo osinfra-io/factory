@@ -46,9 +46,11 @@ locals {
     if route.host == "flux.localhost"
   }
 
+  flux_namespace = "flux-system"
+
   flux_routes = {
     flux = {
-      backend_namespace = "flux-system"
+      backend_namespace = local.flux_namespace
       backend_port      = 9080
       backend_service   = "flux-operator"
       host              = "flux.localhost"

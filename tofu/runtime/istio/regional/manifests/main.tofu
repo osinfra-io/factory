@@ -22,6 +22,7 @@ module "istio_manifests" {
   source = "../../../../modules/kubernetes/istio/regional/manifests"
 
   depends_on = [
+    kubernetes_namespace_v1.flux_system,
     kubernetes_service_v1.agentgateway_admin,
   ]
 
@@ -117,6 +118,17 @@ resource "kubernetes_manifest" "istio_telemetry" {
         }
       ]
     }
+  }
+}
+
+# Kubernetes Namespace Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
+
+resource "kubernetes_namespace_v1" "flux_system" {
+  for_each = local.instances
+
+  metadata {
+    name = local.flux_namespace
   }
 }
 

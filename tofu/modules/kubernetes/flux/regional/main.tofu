@@ -1,7 +1,6 @@
 resource "helm_release" "flux_operator" {
   depends_on = [
     kubernetes_config_map_v1.flux_oidc_ca,
-    kubernetes_namespace_v1.flux_system,
   ]
 
   chart            = "flux-operator"
@@ -193,10 +192,6 @@ resource "kubernetes_cluster_role_v1" "flux_web_reader" {
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/config_map_v1
 
 resource "kubernetes_config_map_v1" "flux_oidc_ca" {
-  depends_on = [
-    kubernetes_namespace_v1.flux_system,
-  ]
-
   lifecycle {
     enabled = var.oauth2_authentik_ca_certificate != null
   }
@@ -206,14 +201,5 @@ resource "kubernetes_config_map_v1" "flux_oidc_ca" {
   metadata {
     name      = "flux-oidc-ca"
     namespace = var.namespace
-  }
-}
-
-# Kubernetes Namespace Resource
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
-
-resource "kubernetes_namespace_v1" "flux_system" {
-  metadata {
-    name = var.namespace
   }
 }

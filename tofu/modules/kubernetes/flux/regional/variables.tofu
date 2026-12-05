@@ -13,7 +13,7 @@ variable "chart_version" {
 
 variable "namespace" {
   default     = "flux-system"
-  description = "Namespace for the Flux Operator and Flux instance"
+  description = "Existing namespace for the Flux Operator and Flux instance; it must exist before applying this module"
   type        = string
 }
 

@@ -32,6 +32,8 @@ export TF_VAR_flux_sync_url="${FLOOR_CONFIG_REPO}"
 docker info >/dev/null 2>&1 || fail "Docker daemon is not available"
 assert_docker_desktop_kind_cluster
 assert_local_gateway_stack_owner
+kubectl get namespace flux-system >/dev/null ||
+  fail "the Flux namespace is missing; run tests/istio/apply-auth.sh first"
 
 if [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}${FLOOR_GITHUB_APP_INSTALLATION_OWNER:-}${FLOOR_GITHUB_APP_PRIVATE_KEY_FILE:-}" ]; then
   [ -n "${FLOOR_GITHUB_APP_CLIENT_ID:-}" ] &&

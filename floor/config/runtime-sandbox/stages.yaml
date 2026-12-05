@@ -1453,6 +1453,7 @@ spec:
       name: runtime-sandbox-backend
   dependsOn:
     - name: authentik-config-sandbox
+    - name: istio-manifests-us-east1-b-sandbox
     - name: istio-us-east1-b-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
@@ -1499,6 +1500,7 @@ spec:
       name: runtime-sandbox-backend
   dependsOn:
     - name: authentik-config-sandbox
+    - name: istio-manifests-us-east4-a-sandbox
     - name: istio-us-east4-a-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
