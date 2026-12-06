@@ -1,10 +1,3 @@
-variable "admin_group" {
-  default     = null
-  description = "OIDC group mapped to the Flux web admin ClusterRole"
-  nullable    = true
-  type        = string
-}
-
 variable "chart_version" {
   default     = "0.64.0"
   description = "Flux Operator Helm chart version"
@@ -57,10 +50,9 @@ variable "oauth2_enabled" {
       var.oauth2_client_id != null &&
       var.oauth2_client_secret != null &&
       var.oauth2_issuer_url != null &&
-      var.admin_group != null &&
-      var.reader_group != null
+      var.operator_group != null
     )
-    error_message = "OAuth2 requires base URL, client credentials, issuer URL, reader group, and admin group."
+    error_message = "OAuth2 requires base URL, client credentials, issuer URL, and the operator group."
   }
 }
 
@@ -71,9 +63,9 @@ variable "oauth2_issuer_url" {
   type        = string
 }
 
-variable "reader_group" {
+variable "operator_group" {
   default     = null
-  description = "OIDC group mapped to the Flux web reader ClusterRole"
+  description = "Team-owned OIDC group granted scoped Flux web read and action permissions"
   nullable    = true
   type        = string
 }

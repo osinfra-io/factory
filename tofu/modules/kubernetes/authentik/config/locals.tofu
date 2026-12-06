@@ -454,6 +454,8 @@ locals {
 
   flux_issuer_url = local.flux_oidc_enabled ? "${local.authentik_base_url}/application/o/flux/" : null
 
+  flux_launch_url = local.flux_oidc_enabled ? "https://${var.flux_hostname}/" : null
+
   flux_oidc_enabled = var.flux_hostname != null
 
   flux_redirect_uris = local.flux_oidc_enabled ? concat(
@@ -476,6 +478,30 @@ locals {
   issuer_url = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/" : null
 
   jwks_uri = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/jwks/" : null
+
+  kagent_client_id_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_id : null
+
+  kagent_client_secret_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_secret : null
+
+  kagent_email_mapping_expression = <<-EOT
+    email = request.user.email
+    return {
+        "email": email,
+        "email_verified": bool(email) and request.user.is_active and request.user.attributes.get("osinfra_google_email") == email,
+    }
+  EOT
+
+  kagent_issuer_url = local.kagent_oidc_enabled ? "${local.authentik_base_url}/application/o/kagent/" : null
+
+  kagent_launch_url = local.kagent_oidc_enabled ? "https://${var.kagent_hostname}/" : null
+
+  kagent_oidc_enabled = var.kagent_hostname != null
+
+  kagent_redirect_uris = local.kagent_oidc_enabled ? [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "https://${var.kagent_hostname}/oauth2/callback"
+  }] : []
 
   openbao_client_id_output = local.openbao_oidc_enabled ? authentik_provider_oauth2.openbao.client_id : null
 

@@ -13,6 +13,26 @@ output "gateway_dns" {
   value       = local.gateway_dns
 }
 
+output "flux_hostname" {
+  description = "Shared public hostname of the dedicated Flux HTTPS ingress"
+  value       = local.flux_hostname_output
+}
+
+output "flux_mci_global_address" {
+  description = "Global IP address for the dedicated Flux multi-cluster ingress"
+  value       = google_compute_global_address.flux_mci.address
+}
+
+output "flux_mci_ssl_certificate_name" {
+  description = "Google-managed frontend certificate for the shared Flux ingress"
+  value       = google_compute_managed_ssl_certificate.flux_mci.name
+}
+
+output "flux_public_dns_zone_name" {
+  description = "Managed zone holding Flux ingress DNS records"
+  value       = local.flux_dns_zone_name
+}
+
 output "gateway_mci_global_address" {
   description = "The IP address for the Istio Gateway multi-cluster ingress"
   value       = module.istio.gateway_mci_global_address

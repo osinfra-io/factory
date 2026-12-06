@@ -84,3 +84,10 @@ repos:
         language: system
         files: ^bootstrap/.*\.go$|^bootstrap/go\.mod$
         pass_filenames: false
+
+      - id: go-kagent-render-tests
+        name: kagent HTTPS render tests
+        entry: bash -c 'go test tofu/modules/kubernetes/kagent/regional/scripts/rewrite-ui.go tofu/modules/kubernetes/kagent/regional/scripts/rewrite-ui_test.go'
+        language: system
+        files: ^tofu/modules/kubernetes/kagent/regional/scripts/.*\.go$
+        pass_filenames: false

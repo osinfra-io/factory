@@ -84,6 +84,26 @@ func TestProtectedRejectsForeignAuthHost(t *testing.T) {
 	if err := checkProtected(fixed(response(302, location, "")), authURL, "dev.localhost", nil); err == nil {
 		t.Fatal("expected error")
 	}
+
+}
+
+func TestNativeUIRedirects(t *testing.T) {
+	for _, ui := range []struct {
+		host   string
+		status int
+	}{
+		{"flux.localhost", http.StatusSeeOther},
+		{"kagent.localhost", http.StatusFound},
+	} {
+		location := "https://authentik.localhost/application/o/authorize/?redirect_uri=https%3A%2F%2F" + ui.host + "%2Foauth2%2Fcallback"
+		if err := checkProtected(fixed(response(ui.status, location, "")), "https://"+ui.host+"/", ui.host, nil); err != nil {
+			t.Fatal(err)
+		}
+		location = strings.Replace(location, "%2Foauth2%2Fcallback", "%2Foutpost.goauthentik.io%2Fcallback", 1)
+		if err := checkProtected(fixed(response(ui.status, location, "")), "https://"+ui.host+"/", ui.host, nil); err == nil {
+			t.Fatal("native UI authentication must not use the obsolete forward-auth callback")
+		}
+	}
 }
 
 func TestProviderCallbackQueryIsAllowed(t *testing.T) {

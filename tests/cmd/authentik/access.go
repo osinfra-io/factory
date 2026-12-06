@@ -127,19 +127,17 @@ func verifyAccess(work string) error {
 	expectedLaunches := map[string]string{
 		"agentgateway":   "https://agentgateway.localhost/ui/",
 		"factory-health": "https://dev.localhost/factory-health/auth",
-		"Flux (Browser)": "https://flux.localhost/",
-		"kagent":         "https://kagent.localhost/",
 	}
 	expectedIcons := map[string]string{
 		"agentgateway":   "https://docs.osinfra.io/img/authentik/applications/agentgateway.svg",
 		"factory-health": "https://docs.osinfra.io/img/mirko-transparent.png",
-		"Flux (Browser)": "https://docs.osinfra.io/img/authentik/applications/flux.svg",
+		"Flux":           "https://docs.osinfra.io/img/authentik/applications/flux.svg",
 		"OpenBao":        "https://docs.osinfra.io/img/authentik/applications/openbao.svg",
 		"kagent":         "https://docs.osinfra.io/img/authentik/applications/kagent.svg",
 	}
 	// floor-api is called by machines, so its application is hidden and carries no launch URL or icon.
 	hiddenApplications := map[string]bool{"floor": true}
-	expectedNames := map[string]bool{"agentgateway": true, "factory-health": true, "floor": true, "Flux (Browser)": true, "kagent": true}
+	expectedNames := map[string]bool{"agentgateway": true, "factory-health": true, "floor": true}
 	if !maps.Equal(nameSet(applications, "name"), expectedNames) {
 		return local.Failf("Browser applications do not have the expected descriptive names")
 	}
@@ -163,6 +161,29 @@ func verifyAccess(work string) error {
 		}
 	}
 
+	for _, app := range []struct{ slug, name, launch string }{
+		{"flux", "Flux", "https://flux.localhost/"},
+		{"kagent", "kagent", "https://kagent.localhost/"},
+	} {
+		actual, err := api("core/applications/"+app.slug+"/", nil)
+		if err != nil {
+			return err
+		}
+		if actual.Str("name") != app.name || actual.Flag("meta_hide") ||
+			actual.Str("meta_launch_url") != app.launch || actual.Str("meta_icon") != expectedIcons[app.name] {
+			return local.Failf("Native OIDC application %s does not have its intended dashboard entry", app.name)
+		}
+		provider, err := api("providers/oauth2/"+text(actual["provider"])+"/", nil)
+		if err != nil {
+			return err
+		}
+		redirects := provider.Objects("redirect_uris")
+		if len(redirects) != 1 || redirects[0].Str("url") != app.launch+"oauth2/callback" ||
+			redirects[0].Str("matching_mode") != "strict" {
+			return local.Failf("Native OIDC application %s must use its exact proxy or web callback", app.name)
+		}
+	}
+
 	openbao, err := api("core/applications/openbao/", nil)
 	if err != nil {
 		return err
@@ -175,8 +196,6 @@ func verifyAccess(work string) error {
 	expectedPolicyNames := map[string]bool{
 		"agentgateway-browser-access":      true,
 		"floor-browser-access":             true,
-		"flux-browser-access":              true,
-		"kagent-browser-access":            true,
 		"local-development-browser-access": true,
 	}
 	if !maps.Equal(nameSet(browserPolicies, "name"), expectedPolicyNames) {

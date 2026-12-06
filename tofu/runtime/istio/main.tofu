@@ -5,11 +5,25 @@ module "istio" {
   project     = local.assembly.workload_projects[var.team].id
 }
 
-# OpenBao has a dedicated global multi-cluster ingress, separate from the Istio mesh gateway.
+# Non-mesh UIs have dedicated global multi-cluster ingress, separate from the Istio mesh gateway.
+
+resource "google_compute_global_address" "flux_mci" {
+  name    = "flux-mci"
+  project = local.assembly.workload_projects[var.team].id
+}
 
 resource "google_compute_global_address" "openbao_mci" {
   name    = "openbao-mci"
   project = local.assembly.workload_projects[var.team].id
+}
+
+resource "google_compute_managed_ssl_certificate" "flux_mci" {
+  name    = "flux-mci"
+  project = local.assembly.workload_projects[var.team].id
+
+  managed {
+    domains = [local.flux_hostname_output]
+  }
 }
 
 resource "google_compute_managed_ssl_certificate" "openbao_mci" {

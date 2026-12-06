@@ -57,9 +57,22 @@ resource "authentik_application" "flux" {
   }
 
   meta_icon         = var.flux_application_icon
+  meta_launch_url   = local.flux_launch_url
   name              = "Flux"
   protocol_provider = authentik_provider_oauth2.flux.id
   slug              = "flux"
+}
+
+resource "authentik_application" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  meta_icon         = var.kagent_application_icon
+  meta_launch_url   = local.kagent_launch_url
+  name              = "kagent"
+  protocol_provider = authentik_provider_oauth2.kagent.id
+  slug              = "kagent"
 }
 
 # authentik Brand
@@ -252,6 +265,16 @@ resource "authentik_policy_expression" "google_authentication_sso" {
 # authentik Property Mapping Provider Scope
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/property_mapping_provider_scope
 
+resource "authentik_property_mapping_provider_scope" "google_email" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  expression = local.kagent_email_mapping_expression
+  name       = "kagent-verified-google-email"
+  scope_name = "email"
+}
+
 resource "authentik_property_mapping_provider_scope" "google_proxy" {
   lifecycle {
     enabled = local.application_groups_enabled
@@ -413,6 +436,32 @@ resource "authentik_provider_oauth2" "flux" {
 
   signing_key = data.authentik_certificate_key_pair.signing.id
   sub_mode    = "user_email"
+}
+
+resource "authentik_provider_oauth2" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  allowed_redirect_uris = local.kagent_redirect_uris
+  authorization_flow    = data.authentik_flow.authorization.id
+  client_id             = "kagent"
+  client_type           = "confidential"
+  grant_types           = ["authorization_code", "refresh_token"]
+  invalidation_flow     = data.authentik_flow.invalidation.id
+  issuer_mode           = "per_provider"
+  name                  = "kagent"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    authentik_property_mapping_provider_scope.google_email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    data.authentik_property_mapping_provider_scope.offline_access.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_uuid"
 }
 
 # authentik Proxy Provider (forward-auth)

@@ -13,6 +13,26 @@ locals {
           names = {
             kind = "K8sBlockIngress"
           }
+          validation = {
+            openAPIV3Schema = {
+              type = "object"
+              properties = {
+                allowedIngresses = {
+                  type = "array"
+                  items = {
+                    type     = "object"
+                    required = ["name", "namespace", "service", "port"]
+                    properties = {
+                      name      = { type = "string" }
+                      namespace = { type = "string" }
+                      port      = { type = "integer" }
+                      service   = { type = "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
 

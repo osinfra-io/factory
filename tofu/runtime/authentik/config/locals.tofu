@@ -31,17 +31,6 @@ locals {
         name        = "factory-health"
         policy_name = "${var.team}-browser-access"
       }
-      flux-browser = {
-        groups = [
-          "${var.team}: Flux Readers",
-          "${var.team}: Flux Admins",
-        ]
-        host        = "https://${local.flux_hostname}"
-        icon        = "https://docs.osinfra.io/img/authentik/applications/flux.svg"
-        launch_url  = "https://${local.flux_hostname}/"
-        name        = "Flux (Browser)"
-        policy_name = "${var.team}-flux-browser-access"
-      }
     },
     {
       for location, hostname in local.agentgateway_regional_hostnames : "agentgateway-${location}" => {
@@ -56,16 +45,6 @@ locals {
         hidden      = true
         host        = "https://${location}.${local.team_hostname}"
         policy_name = "${var.team}-browser-access"
-      }
-    },
-    {
-      for location in var.locations : "flux-browser-${location}" => {
-        groups      = ["${var.team}: Flux Readers", "${var.team}: Flux Admins"]
-        host        = "https://${location}.${local.flux_hostname}"
-        icon        = "https://docs.osinfra.io/img/authentik/applications/flux.svg"
-        launch_url  = "https://${location}.${local.flux_hostname}/"
-        name        = "Flux (${location})"
-        policy_name = "${var.team}-flux-browser-access"
       }
     },
   )

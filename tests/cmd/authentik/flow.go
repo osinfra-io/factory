@@ -43,9 +43,17 @@ func verifyFlow(client *http.Client, base string) error {
 // verifyPasswordFlow drives the shared flow executor as the local test
 // administrator using a fresh cookie session.
 func verifyPasswordFlow(client *http.Client, base string) error {
+	if _, err := loginSession(client, base, "akadmin", "akadmin"); err != nil {
+		return err
+	}
+	fmt.Println("Shared custom flow executed identification, password, and login successfully (local test administrator).")
+	return nil
+}
+
+func loginSession(client *http.Client, base, username, password string) (*http.Client, error) {
 	jar, err := cookiejar.New(nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// The executor answers stage submissions with a 302 back to itself; follow it like a browser.
 	session := *client
@@ -54,7 +62,7 @@ func verifyPasswordFlow(client *http.Client, base string) error {
 	executor := base + "/api/v3/flows/executor/" + flowSlug + "/"
 	executorURL, err := url.Parse(executor)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	execute := func(payload any) (local.Object, error) {
@@ -83,43 +91,42 @@ func verifyPasswordFlow(client *http.Client, base string) error {
 
 	challenge, err := execute(nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if challenge.Str("component") != "ak-stage-identification" {
-		return local.Failf("The shared flow did not begin at identification")
+		return nil, local.Failf("The shared flow did not begin at identification")
 	}
-	if challenge, err = execute(map[string]string{"uid_field": "akadmin"}); err != nil {
-		return err
+	if challenge, err = execute(map[string]string{"uid_field": username}); err != nil {
+		return nil, err
 	}
 	if challenge.Str("component") != "ak-stage-password" {
-		return local.Failf("The shared flow did not execute its separate password stage")
+		return nil, local.Failf("The shared flow did not execute its separate password stage")
 	}
-	if challenge, err = execute(map[string]string{"password": "akadmin"}); err != nil {
-		return err
+	if challenge, err = execute(map[string]string{"password": password}); err != nil {
+		return nil, err
 	}
 	if challenge.Str("type") != "redirect" {
 		switch challenge.Str("component") {
 		case "ak-stage-authenticator-validate":
-			return local.Failf("The shared flow requires administrator MFA verification")
+			return nil, local.Failf("The shared flow requires administrator MFA verification")
 		case "ak-stage-password":
-			return local.Failf("The shared flow rejected the test administrator password")
+			return nil, local.Failf("The shared flow rejected the local test password")
 		case "xak-flow-redirect":
 		default:
-			return local.Failf("The shared flow did not complete the local administrator login")
+			return nil, local.Failf("The shared flow did not complete the local test login")
 		}
 	}
 	request, err := http.NewRequest(http.MethodGet, base+"/api/v3/core/users/me/", nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	response, err := session.Do(request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	_ = response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return local.Failf("The shared flow did not establish an authenticated session")
+		return nil, local.Failf("The shared flow did not establish an authenticated session")
 	}
-	fmt.Println("Shared custom flow executed identification, password, and login successfully (local test administrator).")
-	return nil
+	return &session, nil
 }

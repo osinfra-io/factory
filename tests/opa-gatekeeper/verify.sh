@@ -43,4 +43,33 @@ done
   exit 1
 }
 ingress istio-ingress >/dev/null
-echo "Gatekeeper denied an ingress and allowed the excluded namespace."
+
+approved_ingress() {
+  kubectl create --dry-run=server --namespace="$2" --filename=- <<YAML
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: $1
+  annotations:
+    kubernetes.io/ingress.allow-http: "false"
+    kubernetes.io/ingress.class: gce
+    $5: policy-probe
+spec:
+  rules:
+    - host: policy-probe.osinfra.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: $3
+                port:
+                  number: $4
+YAML
+}
+
+approved_ingress flux-web flux-system flux-web-ingress 8443 ingress.gcp.kubernetes.io/pre-shared-cert >/dev/null
+approved_ingress kagent kagent kagent-oauth2-proxy 8443 networking.gke.io/managed-certificates >/dev/null
+approved_ingress openbao openbao openbao 8200 networking.gke.io/managed-certificates >/dev/null
+echo "Gatekeeper denied unrelated ingress and allowed only the declared HTTPS endpoints and excluded namespace."

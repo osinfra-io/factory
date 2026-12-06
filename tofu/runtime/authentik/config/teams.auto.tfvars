@@ -30,18 +30,9 @@ teams = {
           sandbox     = ["brett@osinfra.io"]
         }
       }
-      flux-admins = {
-        description = "Administer Factory Flux resources and workload actions"
-        label       = "Flux Admins"
-        members = {
-          development = ["brett@osinfra.io"]
-          production  = ["brett@osinfra.io"]
-          sandbox     = ["brett@osinfra.io"]
-        }
-      }
-      flux-readers = {
-        description = "Read Factory Flux resources and workload status"
-        label       = "Flux Readers"
+      flux-operators = {
+        description = "Read Factory Flux resources and perform authorized workload actions"
+        label       = "Flux Operators"
         members = {
           development = ["brett@osinfra.io"]
           production  = ["brett@osinfra.io"]
