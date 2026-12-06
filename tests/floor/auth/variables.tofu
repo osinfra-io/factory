@@ -24,19 +24,9 @@ variable "authentik_url" {
   type        = string
 }
 
-variable "token_file" {
-  description = "Path the generated app password for the verification user is written to"
-  type        = string
-}
-
 variable "username" {
   default     = "floor-verify"
   description = "Username of the local verification identity"
-  type        = string
-}
-
-variable "visitor_token_file" {
-  description = "Path the generated app password for the visitor identity is written to"
   type        = string
 }
 

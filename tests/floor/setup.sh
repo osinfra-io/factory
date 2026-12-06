@@ -48,7 +48,7 @@ require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "required command '$1' was not found"
 }
 
-for command_name in docker kubectl helm tofu gh jq openssl git; do
+for command_name in docker kubectl helm tofu gh jq openssl git go; do
   require_command "${command_name}"
 done
 
@@ -160,9 +160,11 @@ approver_email="$(git -C "${SCRIPT_DIR}" config user.email || true)"
 
 tofu_stage auth apply -auto-approve -input=false \
   -var="approver_emails=$(jq --null-input --compact-output --arg email "${approver_email}" '[$email | select(length > 0)]')" \
-  -var="authentik_url=https://127.0.0.1:${AUTHENTIK_PORT}" \
-  -var="token_file=${VERIFY_TOKEN_FILE}" \
-  -var="visitor_token_file=${VISITOR_TOKEN_FILE}"
+  -var="authentik_url=https://127.0.0.1:${AUTHENTIK_PORT}"
+
+go run -C "${FACTORY_ROOT}/tests" ./cmd/floor-auth \
+  "${AUTHENTIK_BOOTSTRAP_FILE}" "${VERIFY_TOKEN_FILE}" "${VISITOR_TOKEN_FILE}" ||
+  fail "could not create Floor authentik app passwords"
 
 # floor-api reads the token from a secret the deployment never persists in state.
 kubectl create namespace floor-system --dry-run=client --output=yaml |
