@@ -56,3 +56,26 @@ run "istio_csr_explicit_cluster_id" {
     error_message = "An explicit cluster ID must reach istio-csr unchanged."
   }
 }
+
+run "istio_csr_chart_and_image_versions" {
+  command = plan
+
+  module {
+    source = "./regional/istio-csr"
+  }
+
+  variables {
+    tls_self_signed_cert_cert_manager_root_cert = "mock-cert"
+    tls_self_signed_cert_cert_manager_root_key  = "mock-key"
+  }
+
+  assert {
+    condition     = helm_release.cert_manager_istio_csr.version == "v0.19.1"
+    error_message = "The Helm release must use the published chart version."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.cert_manager_istio_csr.values[0]).image.tag == "v0.20.0"
+    error_message = "The Helm chart must deploy the selected istio-csr image version."
+  }
+}
