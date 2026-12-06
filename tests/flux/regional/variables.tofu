@@ -2,7 +2,6 @@ variable "flux_oauth2_authentik_ca_certificate" {
   default     = null
   description = "Local gateway certificate trusted by Flux Operator for authentik OIDC discovery"
   nullable    = true
-  sensitive   = true
   type        = string
 }
 
