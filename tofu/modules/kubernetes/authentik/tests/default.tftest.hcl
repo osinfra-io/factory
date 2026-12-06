@@ -181,6 +181,11 @@ run "google_identity_without_application_groups" {
   variables {
     application_groups = {}
     authentik_url      = "https://authentik.example.com"
+    branding = {
+      domain     = "authentik.example.com"
+      flow_title = "Welcome to osinfra.io test!"
+      title      = "osinfra.io | Test"
+    }
     default_authentication_stage_settings = {
       captcha_stage             = null
       case_insensitive_matching = true
@@ -218,13 +223,23 @@ run "google_identity_without_application_groups" {
     condition = (
       toset(authentik_source_oauth.google.property_mappings) == toset([authentik_property_mapping_source_oauth.google_username.id]) &&
       authentik_property_mapping_source_oauth.google_username.expression == local.google_identity_mapping_expression &&
-      authentik_policy_binding.google_authentication_sso.target == authentik_flow.google_authentication.uuid &&
-      authentik_policy_binding.google_authentication_sso.policy == authentik_policy_expression.google_authentication_sso.id &&
+      strcontains(local.authentication_policy_blueprints.google_authentication_sso.content, "target: !KeyOf google-authentication-flow") &&
+      local.authentication_policy_blueprints.google_authentication_sso.context.google_authentication_sso_policy_id == authentik_policy_expression.google_authentication_sso.id &&
+      strcontains(local.authentication_policy_blueprints.google_authentication_sso.content, "failure_result: false") &&
       authentik_policy_expression.google_authentication_sso.name == "google-source-authentication-require-sso" &&
-      !authentik_policy_binding.google_authentication_sso.failure_result &&
       authentik_policy_expression.google_authentication_sso.expression == "return ak_is_sso_flow"
     )
     error_message = "Identity-only Google sign-in must use the identity mapping and retain its SSO-only policy."
+  }
+
+  assert {
+    condition = (
+      strcontains(local.authentication_policy_blueprints.authentication_stage_policies.content, "target: !KeyOf password-binding") &&
+      strcontains(local.authentication_policy_blueprints.authentication_stage_policies.content, "target: !KeyOf mfa-validation-binding") &&
+      local.authentication_policy_blueprints.authentication_stage_policies.context.password_policy_id == data.authentik_policy_expression.authentication_stage_policies["password"].id &&
+      local.authentication_policy_blueprints.authentication_stage_policies.context.mfa_validation_policy_id == data.authentik_policy_expression.authentication_stage_policies["mfa_validation"].id
+    )
+    error_message = "Authentication stage policies must resolve flow-stage targets through blueprint KeyOf references."
   }
 }
 

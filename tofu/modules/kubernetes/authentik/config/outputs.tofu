@@ -6,6 +6,11 @@ output "application_groups" {
   value       = authentik_group.application
 }
 
+output "authentication_policy_blueprints" {
+  description = "Blueprint definitions for authentik policy bindings affected by the 2026.11 target ID regression"
+  value       = local.authentication_policy_blueprints
+}
+
 output "authentication_stage_policies" {
   description = "Built-in expression policy discovery names keyed by authentication stage"
   value       = local.authentication_stage_policies
@@ -14,6 +19,11 @@ output "authentication_stage_policies" {
 output "authentication_stages" {
   description = "Built-in stage discovery names and binding order keyed by authentication stage"
   value       = local.authentication_stages
+}
+
+output "blueprint_apply_script" {
+  description = "Path to the helper that synchronously applies an authentik blueprint"
+  value       = "${path.module}/scripts/apply_blueprint.go"
 }
 
 output "brand" {
@@ -129,8 +139,8 @@ output "pending_application_members" {
 }
 
 output "policy_bindings" {
-  description = "Conditional authentication policy bindings keyed by stage"
-  value       = authentik_policy_binding.authentication_stage_policies
+  description = "Conditional authentication policy binding definitions keyed by stage"
+  value       = local.authentication_stage_policy_bindings
 }
 
 output "proxy_provider_ids" {
