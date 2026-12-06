@@ -61,7 +61,7 @@ if [ -f "${AUTHENTIK_CONFIG_STATE}" ]; then
   AUTHENTIK_CA_FILE="${SCRIPT_DIR}/../istio/.work/gateway-localhost.crt"
   [ -s "${AUTHENTIK_CA_FILE}" ] || fail "the local gateway certificate is missing; run tests/istio/setup.sh first"
   AUTHENTIK_OUTPUTS="$(tofu -chdir="${AUTHENTIK_CONFIG_DIR}" output -state="${AUTHENTIK_CONFIG_STATE}" -json)"
-  AUTHENTIK_GATEWAY_IP="$(kubectl get service gateway --namespace=istio-ingress --output=jsonpath='{.spec.clusterIP}')"
+  AUTHENTIK_GATEWAY_IP="$(kubectl get service gateway-istio --namespace=istio-ingress --output=jsonpath='{.spec.clusterIP}')"
   [ -n "${AUTHENTIK_GATEWAY_IP}" ] || fail "the local Istio gateway ClusterIP is missing"
   export TF_VAR_flux_oauth2_enabled="true"
   TF_VAR_flux_oauth2_authentik_ca_certificate="$(cat "${AUTHENTIK_CA_FILE}")"
