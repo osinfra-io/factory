@@ -52,7 +52,7 @@ resource "terraform_data" "authentication_policy_blueprints" {
   triggers_replace = each.value
 
   provisioner "local-exec" {
-    command = "GO111MODULE=off go run ${module.authentik_config.blueprint_apply_script}"
+    command = "CGO_ENABLED=0 GOCACHE=/tmp/factory-go-cache GOTOOLCHAIN=local GO111MODULE=off /opt/factory-go/bin/go run ${module.authentik_config.blueprint_apply_script}"
 
     environment = {
       AUTHENTIK_API_URL           = local.authentik_url

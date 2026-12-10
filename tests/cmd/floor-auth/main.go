@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/osinfra-io/factory/tests/internal/local"
 )
@@ -69,6 +70,9 @@ func (c apiClient) request(method, path string, payload any) (local.Object, erro
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return nil, apiError{status: response.StatusCode}
 	}
+	if response.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
 	var result local.Object
 	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
 		return nil, err
@@ -97,15 +101,35 @@ func (c apiClient) userID(username string) (int64, error) {
 
 func (c apiClient) ensureToken(identifier, username string) (string, error) {
 	tokenPath := "core/tokens/" + url.PathEscape(identifier) + "/"
-	_, err := c.request(http.MethodGet, tokenPath, nil)
+	token, err := c.request(http.MethodGet, tokenPath, nil)
 	var status apiError
 	if err != nil && (!errors.As(err, &status) || status.status != http.StatusNotFound) {
 		return "", err
 	}
-	if err != nil {
+	missing := err != nil
+	expired := false
+	if !missing {
+		expiring, ok := token["expiring"].(bool)
+		if !ok {
+			return "", errors.New("authentik returned a token without a valid expiring flag")
+		}
+		if expiring {
+			expires, err := time.Parse(time.RFC3339Nano, token.Str("expires"))
+			if err != nil {
+				return "", fmt.Errorf("authentik returned an invalid token expiry: %w", err)
+			}
+			expired = !expires.After(time.Now())
+		}
+	}
+	if missing || expired {
 		userID, err := c.userID(username)
 		if err != nil {
 			return "", err
+		}
+		if expired {
+			if _, err := c.request(http.MethodDelete, tokenPath, nil); err != nil {
+				return "", err
+			}
 		}
 		_, err = c.request(http.MethodPost, "core/tokens/", map[string]any{
 			"expiring":   true,
