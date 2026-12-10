@@ -107,22 +107,6 @@ output "flux_issuer_url" {
   value       = local.flux_issuer_url
 }
 
-output "kagent_client_id" {
-  description = "OAuth2 client ID for the kagent OIDC proxy"
-  value       = local.kagent_client_id_output
-}
-
-output "kagent_client_secret" {
-  description = "OAuth2 client secret for the kagent OIDC proxy"
-  sensitive   = true
-  value       = local.kagent_client_secret_output
-}
-
-output "kagent_issuer_url" {
-  description = "Provider-specific authentik issuer URL for the kagent OIDC proxy"
-  value       = local.kagent_issuer_url
-}
-
 output "issuer_url" {
   description = "The authentik OIDC issuer URL for the gateway application"
   value       = local.issuer_url

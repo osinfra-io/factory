@@ -9,8 +9,6 @@ module "kagent" {
   ]
 
   namespace           = kubernetes_namespace_v1.kagent.metadata[0].name
-  oidc                = var.oidc
-  oidc_enabled        = true
   substrate_namespace = "ate-system"
 }
 
@@ -40,8 +38,42 @@ resource "kubernetes_config_map_v1" "postgresql_init" {
 # Kubernetes Manifest Resource
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/manifest
 
-resource "kubernetes_manifest" "backend_tls" {
-  manifest = local.backend_tls_manifest
+resource "kubernetes_manifest" "authentik_outpost" {
+  manifest = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "HTTPRoute"
+    metadata = {
+      name      = "authentik-outpost-kagent"
+      namespace = "authentik"
+    }
+    spec = {
+      hostnames = ["kagent.localhost"]
+      parentRefs = [
+        {
+          name      = "gateway"
+          namespace = "istio-ingress"
+        }
+      ]
+      rules = [
+        {
+          backendRefs = [
+            {
+              name = "authentik-server"
+              port = 80
+            }
+          ]
+          matches = [
+            {
+              path = {
+                type  = "PathPrefix"
+                value = "/outpost.goauthentik.io"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
 }
 
 resource "kubernetes_manifest" "kagent_ui" {
@@ -64,8 +96,8 @@ resource "kubernetes_manifest" "kagent_ui" {
         {
           backendRefs = [
             {
-              name = module.kagent.proxy_service_name
-              port = module.kagent.proxy_service_port
+              name = module.kagent.ui_service_name
+              port = module.kagent.ui_service_port
             }
           ]
           matches = [

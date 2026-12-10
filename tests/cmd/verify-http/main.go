@@ -83,13 +83,6 @@ func checkDiagnostic(get getter, target, endpoint string) error {
 }
 
 func checkProtected(get getter, target, callbackHost string, headers map[string]string) error {
-	callbackPath, expectedStatus := "/outpost.goauthentik.io/callback", http.StatusFound
-	switch callbackHost {
-	case "flux.localhost":
-		callbackPath, expectedStatus = "/oauth2/callback", http.StatusSeeOther
-	case "kagent.localhost":
-		callbackPath = "/oauth2/callback"
-	}
 	result, err := get(target, headers)
 	if err != nil {
 		return err
@@ -108,13 +101,13 @@ func checkProtected(get getter, target, callbackHost string, headers map[string]
 	if err != nil {
 		return invalid
 	}
-	if result.StatusCode != expectedStatus ||
+	if result.StatusCode != http.StatusFound ||
 		location.Scheme != "https" ||
 		location.Host != "authentik.localhost" ||
 		!strings.HasPrefix(location.Path, "/application/o/authorize/") ||
 		callback.Scheme != "https" ||
 		callback.Host != callbackHost ||
-		callback.Path != callbackPath ||
+		callback.Path != "/outpost.goauthentik.io/callback" ||
 		callback.Fragment != "" {
 		return invalid
 	}
@@ -180,28 +173,7 @@ func runSuite(get getter) error {
 			return err
 		}
 	}
-	if err := checkProtected(get, "https://agentgateway.localhost/ui/", "agentgateway.localhost", nil); err != nil {
-		return err
-	}
-	for _, ui := range []struct{ host, path string }{
-		{"flux.localhost", "/oauth2/authorize"},
-		{"kagent.localhost", "/"},
-	} {
-		for _, headers := range []map[string]string{
-			nil,
-			{
-				"X-Authentik-Username":        "spoofed",
-				"X-Authentik-Groups":          "factory: Flux Operators|factory: kagent Admins",
-				"X-Forwarded-User":            "spoofed",
-				"X-Auth-Request-Access-Token": "forged-token",
-			},
-		} {
-			if err := checkProtected(get, "https://"+ui.host+ui.path, ui.host, headers); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return checkProtected(get, "https://agentgateway.localhost/ui/", "agentgateway.localhost", nil)
 }
 
 func fail(err error) {

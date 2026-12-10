@@ -22,7 +22,7 @@ const (
 )
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "Usage: authentik {wait-bootstrap WORK_DIR|verify-flow|verify-access WORK_DIR|verify-ui WORK_DIR|diagnose-access [--since 30m]|diagnose-enrollment WORK_DIR}")
+	fmt.Fprintln(os.Stderr, "Usage: authentik {wait-bootstrap WORK_DIR|verify-flow|verify-access WORK_DIR|diagnose-access [--since 30m]|diagnose-enrollment WORK_DIR}")
 	os.Exit(2)
 }
 
@@ -37,8 +37,6 @@ func main() {
 		verifyFlowMain()
 	case "verify-access":
 		verifyAccessMain(workDir(os.Args[2:]))
-	case "verify-ui":
-		verifyUIMain(workDir(os.Args[2:]))
 	case "diagnose-access":
 		diagnoseAccessMain(os.Args[2:])
 	case "diagnose-enrollment":

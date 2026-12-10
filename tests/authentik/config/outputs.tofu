@@ -56,19 +56,3 @@ output "flux_issuer_url" {
   description = "Local Flux OIDC issuer URL"
   value       = module.authentik_config.flux_issuer_url
 }
-
-output "kagent_client_id" {
-  description = "Local kagent OIDC client ID"
-  value       = module.authentik_config.kagent_client_id
-}
-
-output "kagent_client_secret" {
-  description = "Local kagent OIDC client secret"
-  sensitive   = true
-  value       = module.authentik_config.kagent_client_secret
-}
-
-output "kagent_issuer_url" {
-  description = "Local kagent OIDC issuer URL"
-  value       = module.authentik_config.kagent_issuer_url
-}

@@ -415,7 +415,6 @@ func TestFluxSetupSelectsPublicOrExistingAppSecret(t *testing.T) {
 			copyFile(t, filepath.Join(source, "floor", "setup.sh"), filepath.Join(floor, "setup.sh"))
 			copyExecutable(t, filepath.Join(source, "flux", "setup.sh"), filepath.Join(flux, "setup.sh"))
 			copyFile(t, filepath.Join(source, "shared", "state.sh"), filepath.Join(shared, "state.sh"))
-			copyFile(t, filepath.Join(source, "shared", "backend-tls.sh"), filepath.Join(shared, "backend-tls.sh"))
 			writeFile(t, filepath.Join(shared, "cluster.sh"),
 				"OWNER_VALUE=test\n"+
 					"assert_docker_desktop_kind_cluster() { :; }\n"+

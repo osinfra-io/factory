@@ -1,75 +1,84 @@
-module "https_backend" {
-  source = "../../https-backend"
-
-  deployment_name = "flux-web"
-  enabled         = var.oauth2_enabled
-  namespace       = var.namespace
-  upstream_port   = 9080
-}
-
 resource "helm_release" "flux_operator" {
+  depends_on = [
+    kubernetes_config_map_v1.flux_oidc_ca,
+  ]
+
   chart            = "flux-operator"
   create_namespace = false
   name             = "flux-operator"
   namespace        = var.namespace
   repository       = "oci://ghcr.io/controlplaneio-fluxcd/charts"
-  values           = [yamlencode(local.operator_helm_values)]
+  values           = [yamlencode(local.helm_values)]
   version          = var.chart_version
 }
 
-resource "helm_release" "flux_web" {
+# Kubernetes Cluster Role Binding Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/cluster_role_binding_v1
+
+resource "kubernetes_cluster_role_binding_v1" "flux_web_admin" {
   depends_on = [
     helm_release.flux_operator,
-    kubernetes_config_map_v1.flux_oidc_ca,
-    kubernetes_network_policy_v1.flux_web,
+    kubernetes_cluster_role_v1.flux_web_admin,
   ]
 
   lifecycle {
     enabled = var.oauth2_enabled
   }
 
-  chart            = "flux-operator"
-  create_namespace = false
-  name             = "flux-web"
-  namespace        = var.namespace
-  postrender = {
-    args        = [module.https_backend.patch_filename, local_file.service_patch.filename]
-    binary_path = module.https_backend.postrender_path
-  }
-  repository = "oci://ghcr.io/controlplaneio-fluxcd/charts"
-  values     = [yamlencode(local.helm_values)]
-  version    = var.chart_version
-}
-
-resource "kubernetes_cluster_role_binding_v1" "flux_web_operator" {
-  lifecycle {
-    enabled = var.oauth2_enabled
-  }
-
   metadata {
-    name = "flux-web-factory-operators"
+    name = "flux-web-factory-admins"
   }
 
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "ClusterRole"
-    name      = kubernetes_cluster_role_v1.flux_web_operator.metadata[0].name
+    name      = kubernetes_cluster_role_v1.flux_web_admin.metadata[0].name
   }
 
   subject {
     api_group = "rbac.authorization.k8s.io"
     kind      = "Group"
-    name      = var.operator_group
+    name      = var.admin_group
   }
 }
 
-resource "kubernetes_cluster_role_v1" "flux_web_operator" {
+resource "kubernetes_cluster_role_binding_v1" "flux_web_reader" {
+  depends_on = [
+    helm_release.flux_operator,
+    kubernetes_cluster_role_v1.flux_web_reader,
+  ]
+
   lifecycle {
     enabled = var.oauth2_enabled
   }
 
   metadata {
-    name = "flux-web-factory-operator"
+    name = "flux-web-factory-readers"
+  }
+
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "ClusterRole"
+    name      = kubernetes_cluster_role_v1.flux_web_reader.metadata[0].name
+  }
+
+  subject {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "Group"
+    name      = var.reader_group
+  }
+}
+
+# Kubernetes Cluster Role Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/cluster_role_v1
+
+resource "kubernetes_cluster_role_v1" "flux_web_admin" {
+  lifecycle {
+    enabled = var.oauth2_enabled
+  }
+
+  metadata {
+    name = "flux-web-factory-admin"
   }
 
   rule {
@@ -83,19 +92,19 @@ resource "kubernetes_cluster_role_v1" "flux_web_operator" {
       "notification.toolkit.fluxcd.io",
     ]
     resources = ["*"]
-    verbs     = ["download", "get", "list", "patch", "reconcile", "resume", "suspend", "watch"]
+    verbs     = ["get", "list", "watch"]
   }
 
   rule {
     api_groups = ["apps"]
     resources  = ["daemonsets", "deployments", "replicasets", "statefulsets"]
-    verbs      = ["get", "list", "patch", "restart", "watch"]
+    verbs      = ["get", "list", "watch"]
   }
 
   rule {
     api_groups = ["batch"]
     resources  = ["cronjobs", "jobs"]
-    verbs      = ["create", "get", "list", "restart", "watch"]
+    verbs      = ["get", "list", "watch"]
   }
 
   rule {
@@ -105,15 +114,86 @@ resource "kubernetes_cluster_role_v1" "flux_web_operator" {
   }
 
   rule {
+    api_groups = [
+      "fluxcd.controlplane.io",
+      "source.toolkit.fluxcd.io",
+      "source.extensions.fluxcd.io",
+      "kustomize.toolkit.fluxcd.io",
+      "helm.toolkit.fluxcd.io",
+      "image.toolkit.fluxcd.io",
+      "notification.toolkit.fluxcd.io",
+    ]
+    resources = ["*"]
+    verbs     = ["download", "patch", "reconcile", "resume", "suspend"]
+  }
+
+  rule {
+    api_groups = ["apps"]
+    resources  = ["daemonsets", "deployments", "statefulsets"]
+    verbs      = ["patch", "restart"]
+  }
+
+  rule {
+    api_groups = ["batch"]
+    resources  = ["cronjobs", "jobs"]
+    verbs      = ["create", "restart"]
+  }
+
+  rule {
     api_groups = [""]
     resources  = ["pods"]
     verbs      = ["delete"]
   }
 }
 
+resource "kubernetes_cluster_role_v1" "flux_web_reader" {
+  lifecycle {
+    enabled = var.oauth2_enabled
+  }
+
+  metadata {
+    name = "flux-web-factory-reader"
+  }
+
+  rule {
+    api_groups = [
+      "fluxcd.controlplane.io",
+      "source.toolkit.fluxcd.io",
+      "source.extensions.fluxcd.io",
+      "kustomize.toolkit.fluxcd.io",
+      "helm.toolkit.fluxcd.io",
+      "image.toolkit.fluxcd.io",
+      "notification.toolkit.fluxcd.io",
+    ]
+    resources = ["*"]
+    verbs     = ["get", "list", "watch"]
+  }
+
+  rule {
+    api_groups = ["apps"]
+    resources  = ["daemonsets", "deployments", "replicasets", "statefulsets"]
+    verbs      = ["get", "list", "watch"]
+  }
+
+  rule {
+    api_groups = ["batch"]
+    resources  = ["cronjobs", "jobs"]
+    verbs      = ["get", "list", "watch"]
+  }
+
+  rule {
+    api_groups = [""]
+    resources  = ["events", "namespaces", "nodes", "pods", "pods/log", "services"]
+    verbs      = ["get", "list", "watch"]
+  }
+}
+
+# Kubernetes Config Map Resource
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/config_map_v1
+
 resource "kubernetes_config_map_v1" "flux_oidc_ca" {
   lifecycle {
-    enabled = local.oauth2_ca_enabled
+    enabled = var.oauth2_authentik_ca_certificate != null
   }
 
   data = local.oauth2_ca_config_map_data
@@ -122,38 +202,4 @@ resource "kubernetes_config_map_v1" "flux_oidc_ca" {
     name      = "flux-oidc-ca"
     namespace = var.namespace
   }
-}
-
-resource "kubernetes_network_policy_v1" "flux_web" {
-  lifecycle {
-    enabled = var.oauth2_enabled
-  }
-
-  metadata {
-    name      = "flux-web-https"
-    namespace = var.namespace
-  }
-
-  spec {
-    pod_selector {
-      match_labels = local.web_selector
-    }
-    policy_types = ["Ingress"]
-    ingress {
-      ports {
-        port     = "8443"
-        protocol = "TCP"
-      }
-    }
-  }
-}
-
-resource "local_file" "service_patch" {
-  lifecycle {
-    enabled = var.oauth2_enabled
-  }
-
-  content         = yamlencode(local.service_patch)
-  file_permission = "0600"
-  filename        = local.service_patch_filename
 }

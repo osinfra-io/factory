@@ -3,32 +3,13 @@
 
 locals {
   helm_values = {
-    commonAnnotations = {
-      "factory.osinfra.io/https-config" = local.https_checksum
-    }
-    fullnameOverride  = "flux-web"
-    installCRDs       = false
     extraEnvs         = local.oauth2_extra_envs
     extraVolumeMounts = local.oauth2_extra_volume_mounts
     extraVolumes      = local.oauth2_extra_volumes
     web = {
-      config     = local.oauth2_web_config
-      serverOnly = true
-      networkPolicy = {
-        create = false
-      }
-      rbac = {
-        createRoles = false
-      }
+      config = local.oauth2_web_config
     }
   }
-
-  https_checksum = var.oauth2_enabled ? sha256(jsonencode({
-    service = local.service_patch
-    wrapper = module.https_backend.patch_checksum
-  })) : null
-
-  oauth2_ca_enabled = var.oauth2_authentik_ca_certificate != null
 
   oauth2_ca_config_map_data = var.oauth2_authentik_ca_certificate == null ? {} : {
     "authentik-ca.crt" = var.oauth2_authentik_ca_certificate
@@ -75,42 +56,11 @@ locals {
         scopes = ["openid", "email", "profile", "groups"]
         validations = [
           {
-            expression = "has(claims.groups) && claims.groups.exists(g, g == ${jsonencode(coalesce(var.operator_group, "__flux-operators-disabled__"))})"
-            message    = "Only declared Flux operators may sign in"
+            expression = "claims.groups.exists(g, g == '${coalesce(var.reader_group, "__flux-readers-disabled__")}' || g == '${coalesce(var.admin_group, "__flux-admins-disabled__")}')"
+            message    = "Only declared Flux readers and administrators may sign in"
           }
         ]
       }
     }
-  }
-
-  operator_helm_values = {
-    web = {
-      enabled = false
-      rbac = {
-        createRoles = false
-      }
-    }
-  }
-
-  service_patch = {
-    apiVersion = "v1"
-    kind       = "Service"
-    metadata = {
-      name      = "flux-web"
-      namespace = var.namespace
-    }
-    spec = {
-      ports = [
-        { "$patch" = "replace" },
-        { name = "https", port = 8443, protocol = "TCP", targetPort = 8443 },
-      ]
-    }
-  }
-
-  service_patch_filename = "${path.root}/.work/flux-web-service-patch.yaml"
-
-  web_selector = {
-    "app.kubernetes.io/instance" = "flux-web"
-    "app.kubernetes.io/name"     = "flux-operator"
   }
 }

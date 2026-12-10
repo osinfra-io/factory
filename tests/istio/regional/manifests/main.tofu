@@ -45,6 +45,16 @@ module "gateway_auth" {
       path = "/"
     }
 
+    kagent = {
+      host            = "kagent.localhost"
+      path            = "/"
+      required_groups = ["factory: kagent Admins"]
+    }
+    flux = {
+      host            = "flux.localhost"
+      path            = "/"
+      required_groups = ["factory: Flux Readers", "factory: Flux Admins"]
+    }
   }
 }
 

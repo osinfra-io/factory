@@ -1,6 +1,4 @@
 mock_provider "helm" {}
-mock_provider "kubernetes" {}
-mock_provider "local" {}
 
 run "default_regional" {
   command = apply
@@ -22,11 +20,6 @@ run "regional_helm_values" {
     llm_base_url        = "http://agentgateway-proxy.agentgateway.svc.cluster.local/v1"
     namespace           = "kagent"
     substrate_namespace = "ate-system"
-  }
-
-  assert {
-    condition     = helm_release.kagent.postrender == null && kubernetes_network_policy_v1.ui == null
-    error_message = "OIDC-disabled callers must retain their existing unwrapped UI and networking."
   }
 
   assert {
@@ -72,36 +65,4 @@ run "fractional_worker_replicas_rejected" {
   }
 
   expect_failures = [var.worker_pool_replicas]
-}
-
-run "oidc_https" {
-  command = plan
-
-  module {
-    source = "./regional"
-  }
-
-  variables {
-    namespace           = "kagent"
-    oidc_enabled        = true
-    substrate_namespace = "ate-system"
-    oidc = {
-      allowed_group = "factory: kagent Admins"
-      client_id     = "kagent"
-      client_secret = "test-client-secret"
-      cookie_secret = "01234567890123456789012345678901"
-      hostname      = "kagent.example.com"
-      issuer_url    = "https://authentik.example.com/application/o/kagent/"
-    }
-  }
-
-  assert {
-    condition = (
-      yamldecode(helm_release.kagent.values[0]).config.server.auth.mode == "trusted-proxy" &&
-      yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraArgs.upstream == "https://kagent-ui.kagent.svc:8443" &&
-      yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraArgs["skip-jwt-bearer-tokens"] == false &&
-      strcontains(yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].config.configFile, "factory: kagent Admins")
-    )
-    error_message = "The supported proxy must enforce the group allowlist and use verified HTTPS to the UI without JWT bypass."
-  }
 }

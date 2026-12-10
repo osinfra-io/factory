@@ -9,7 +9,6 @@ readonly FACTORY_ROOT
 readonly WORK_DIR="${SCRIPT_DIR}/.work"
 source "${SCRIPT_DIR}/../shared/cluster.sh"
 source "${SCRIPT_DIR}/../shared/state.sh"
-source "${SCRIPT_DIR}/../shared/backend-tls.sh"
 
 fail() {
   echo "Flux local setup: $*" >&2
@@ -80,14 +79,11 @@ tofu_stage regional init -reconfigure -backend-config="path=${WORK_DIR}/regional
 assert_default_workspace regional
 assert_helm_state_or_absent regional module.flux_operator.helm_release.flux_operator flux-operator flux-system
 tofu_stage regional apply -auto-approve -input=false
-if [ "${TF_VAR_flux_oauth2_enabled:-false}" = "true" ]; then
-  install_backend_ca flux-system flux-web-https flux-web-backend-ca
-fi
 if [ -n "${AUTHENTIK_GATEWAY_IP:-}" ]; then
-  kubectl patch deployment flux-web --namespace=flux-system --type=merge \
+  kubectl patch deployment flux-operator --namespace=flux-system --type=merge \
     --patch "{\"spec\":{\"template\":{\"spec\":{\"hostAliases\":[{\"ip\":\"${AUTHENTIK_GATEWAY_IP}\",\"hostnames\":[\"authentik.localhost\"]}]}}}}" ||
     fail "could not configure authentik.localhost resolution in the Flux Operator Pod"
-  kubectl rollout status deployment/flux-web --namespace=flux-system --timeout=120s ||
+  kubectl rollout status deployment/flux-operator --namespace=flux-system --timeout=120s ||
     fail "the Flux Operator Pod did not restart with authentik.localhost resolution"
 fi
 kubectl wait --for=condition=Established crd/fluxinstances.fluxcd.controlplane.io --timeout=120s ||

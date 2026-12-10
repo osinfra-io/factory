@@ -269,25 +269,6 @@ variable "flux_hostname" {
   }
 }
 
-variable "kagent_application_icon" {
-  default     = null
-  description = "Optional icon URL for the kagent OIDC application"
-  nullable    = true
-  type        = string
-}
-
-variable "kagent_hostname" {
-  default     = null
-  description = "Public kagent hostname used for its supported OIDC proxy callback; null disables the application"
-  nullable    = true
-  type        = string
-
-  validation {
-    condition     = var.kagent_hostname == null ? true : can(regex("^[a-z0-9.-]+$", var.kagent_hostname))
-    error_message = "The kagent hostname must be a DNS hostname without a scheme or path."
-  }
-}
-
 variable "invalidation_flow_slug" {
   default     = "default-provider-invalidation-flow"
   description = "The slug of the authentik invalidation flow to use for the providers"

@@ -19,13 +19,11 @@ run_stage() {
   fi
 }
 
-for component in cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate flux kagent openbao; do
+for component in cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao; do
   run_stage "${component}" "${SCRIPT_DIR}/${component}/verify.sh"
 done
 
 run_stage "holistic anonymous HTTP" go run -C "${SCRIPT_DIR}" ./cmd/verify-http
-run_stage "non-mesh UI backend TLS, plaintext isolation, and certificate renewal" go run -C "${SCRIPT_DIR}" ./cmd/verify-ui-tls
-run_stage "non-mesh UI OIDC operator access and denial" bash "${SCRIPT_DIR}/shared/verify-ui.sh"
 run_stage "fail-closed, in-mesh admin-denial, and ztunnel mTLS (authentik is restored afterwards)" \
   go run -C "${SCRIPT_DIR}" ./cmd/verify-runtime
 run_stage floor "${SCRIPT_DIR}/floor/verify.sh"

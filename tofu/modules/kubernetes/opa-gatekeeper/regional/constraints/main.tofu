@@ -13,14 +13,6 @@ resource "kubernetes_manifest" "block_ingress_constraint" {
     spec = {
       enforcementAction = "deny"
 
-      parameters = {
-        allowedIngresses = [
-          { name = "openbao", namespace = "openbao", port = 8200, service = "openbao" },
-          { name = "flux-web", namespace = "flux-system", port = 8443, service = "flux-web-ingress" },
-          { name = "kagent", namespace = "kagent", port = 8443, service = "kagent-oauth2-proxy" },
-        ]
-      }
-
       match = {
         excludedNamespaces = ["istio-ingress"]
 

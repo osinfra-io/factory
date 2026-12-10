@@ -51,8 +51,8 @@ locals {
   flux_routes = {
     flux = {
       backend_namespace = local.flux_namespace
-      backend_port      = 8443
-      backend_service   = "flux-web"
+      backend_port      = 9080
+      backend_service   = "flux-operator"
       host              = "flux.localhost"
       path              = "/"
     }
