@@ -2,6 +2,8 @@
 # https://opentofu.org/docs/language/values/locals
 
 locals {
+  cert_manager_istio_csr_image_tag = "v${var.cert_manager_istio_csr_version}"
+
   cluster_id = var.cluster_id != null ? var.cluster_id : join("-", compact([
     var.cluster_prefix,
     module.core_helpers.region,
@@ -19,6 +21,10 @@ locals {
         caTrustedNodeAccounts = join(",", var.trusted_node_service_accounts)
         clusterID             = local.cluster_id
       }
+    }
+
+    image = {
+      tag = local.cert_manager_istio_csr_image_tag
     }
 
     resources = {

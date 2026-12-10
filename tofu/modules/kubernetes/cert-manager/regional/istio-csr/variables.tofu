@@ -1,9 +1,15 @@
 # Input Variables
 # https://opentofu.org/docs/language/values/variables
 
+variable "cert_manager_istio_csr_chart_version" {
+  default     = "v0.19.1"
+  description = "The version of the Istio CSR Helm chart to install"
+  type        = string
+}
+
 variable "cert_manager_istio_csr_version" {
   default     = "0.20.0"
-  description = "The version to install for the Istio CSR, this is used for the chart as well as the image tag"
+  description = "The version of the Istio CSR container image to install"
   type        = string
 }
 

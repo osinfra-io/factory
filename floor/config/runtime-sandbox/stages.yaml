@@ -1419,6 +1419,20 @@ spec:
             name: floor-bootstrap-auth
         - secretRef:
             name: floor-foundation-state-env
+      initContainers:
+        - name: install-go
+          image: golang:1.26.0-alpine@sha256:d4c4845f5d60c6a974c6000ce58ae079328d03ab7f721a0734277e69905473e5
+          command: ["/bin/sh", "-ec", "cp -R /usr/local/go/. /factory-go/"]
+          volumeMounts:
+            - name: factory-go
+              mountPath: /factory-go
+      volumeMounts:
+        - name: factory-go
+          mountPath: /opt/factory-go
+          readOnly: true
+      volumes:
+        - name: factory-go
+          emptyDir: {}
   serviceAccountName: tf-bootstrap
   sourceRef:
     kind: GitRepository

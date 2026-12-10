@@ -9,7 +9,7 @@ resource "helm_release" "cert_manager_istio_csr" {
 
   values = local.helm_release_cert_manager_istio_csr_values
 
-  version = var.cert_manager_istio_csr_version
+  version = var.cert_manager_istio_csr_chart_version
 }
 
 # Kubernetes Manifest Resource

@@ -37,7 +37,6 @@ run "development_branding" {
       module.authentik_config.authentik_brand.this,
       module.authentik_config.authentik_flow.authentication,
       module.authentik_config.authentik_flow_stage_binding.authentication_stages,
-      module.authentik_config.authentik_policy_binding.authentication_stage_policies,
     ]
   }
 
@@ -70,6 +69,7 @@ run "development_branding" {
     condition     = length(module.authentik_config.stage_bindings) == 4 && length(module.authentik_config.policy_bindings) == 2
     error_message = "Local authentication must exercise all shared stages and conditional policies."
   }
+
 }
 
 run "factory_access_policy" {

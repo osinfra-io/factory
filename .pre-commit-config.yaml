@@ -40,7 +40,7 @@ repos:
         verbose: true
 
   - repo: https://github.com/golangci/golangci-lint
-    rev: 49ff9b7f5e2eca29d113af14fbf722b87b22b50a # frozen: v2.15.0
+    rev: a3b23ba662bd3fb0fab51979674cfde8b4f6b57d  # frozen: v2.16.0
     hooks:
       - id: golangci-lint-full
         name: golangci-lint (bootstrap)

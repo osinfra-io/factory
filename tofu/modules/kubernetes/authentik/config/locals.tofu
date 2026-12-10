@@ -27,8 +27,37 @@ locals {
 
   application_groups_requested = length(var.application_groups) > 0
 
-
-
+  authentication_policy_blueprints = merge(
+    local.branding_enabled ? {
+      authentication_stage_policies = {
+        content = local.authentication_stage_policy_blueprint
+        context = {
+          google_authentication_sso_policy_id = local.google_oauth_enabled ? authentik_policy_expression.google_authentication_sso.id : null
+          mfa_validation_policy_id            = data.authentik_policy_expression.authentication_stage_policies["mfa_validation"].id
+          password_policy_id                  = data.authentik_policy_expression.authentication_stage_policies["password"].id
+        }
+        triggers = concat(
+          [authentik_flow.authentication.uuid],
+          [for binding in values(authentik_flow_stage_binding.authentication_stages) : tostring(binding.id)],
+          [for policy in values(data.authentik_policy_expression.authentication_stage_policies) : tostring(policy.id)],
+        )
+      }
+    } : {},
+    local.google_oauth_enabled ? {
+      google_authentication_sso = {
+        content = local.google_authentication_sso_blueprint
+        context = {
+          google_authentication_sso_policy_id = authentik_policy_expression.google_authentication_sso.id
+          mfa_validation_policy_id            = null
+          password_policy_id                  = null
+        }
+        triggers = [
+          authentik_flow.google_authentication.uuid,
+          authentik_policy_expression.google_authentication_sso.id,
+        ]
+      }
+    } : {},
+  )
 
   authentication_stage_bindings = local.branding_enabled ? local.authentication_stages : {}
 
@@ -38,6 +67,51 @@ locals {
   }
 
   authentication_stage_policy_bindings = local.branding_enabled ? local.authentication_stage_policies : {}
+
+  authentication_stage_policy_blueprint = <<-YAML
+    version: 1
+    metadata:
+      name: Factory authentication stage policy bindings
+    entries:
+      - id: authentication-flow
+        model: authentik_flows.flow
+        identifiers:
+          slug: osinfra-authentication-flow
+      - id: password-stage
+        model: authentik_stages_password.passwordstage
+        identifiers:
+          name: default-authentication-password
+      - id: mfa-validation-stage
+        model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+        identifiers:
+          name: default-authentication-mfa-validation
+      - id: password-binding
+        model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 20
+          stage: !KeyOf password-stage
+          target: !KeyOf authentication-flow
+      - id: mfa-validation-binding
+        model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 30
+          stage: !KeyOf mfa-validation-stage
+          target: !KeyOf authentication-flow
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 10
+          policy: !Context password_policy_id
+          target: !KeyOf password-binding
+        attrs:
+          failure_result: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 10
+          policy: !Context mfa_validation_policy_id
+          target: !KeyOf mfa-validation-binding
+        attrs:
+          failure_result: true
+  YAML
 
   authentication_stages = {
     identification = {
@@ -279,6 +353,24 @@ locals {
   flow_output = local.branding_enabled ? authentik_flow.authentication : null
 
   google_authentication_flow_id = local.google_oauth_enabled ? authentik_flow.google_authentication.uuid : data.authentik_flow.default_source_authentication.id
+
+  google_authentication_sso_blueprint = <<-YAML
+    version: 1
+    metadata:
+      name: Factory Google authentication SSO policy binding
+    entries:
+      - id: google-authentication-flow
+        model: authentik_flows.flow
+        identifiers:
+          slug: google-source-authentication
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 0
+          policy: !Context google_authentication_sso_policy_id
+          target: !KeyOf google-authentication-flow
+        attrs:
+          failure_result: false
+  YAML
 
   google_authentication_user_write_stages = local.google_oauth_enabled ? [authentik_stage_user_write.google_authentication] : []
 

@@ -38,3 +38,27 @@ module "authentik_regional_config" {
   namespace          = local.namespace
   proxy_provider_ids = module.authentik_config.proxy_provider_ids
 }
+
+# Terraform Data Resource
+# https://opentofu.org/docs/language/resources/terraform-data/
+
+# The authentik provider stores blueprint instances but does not apply them; the import API applies
+# these references synchronously so policy bindings exist before the configuration apply completes.
+resource "terraform_data" "authentication_policy_blueprints" {
+  depends_on = [module.authentik_config]
+  for_each   = module.authentik_config.authentication_policy_blueprints
+
+  input            = each.value.content
+  triggers_replace = each.value
+
+  provisioner "local-exec" {
+    command = "CGO_ENABLED=0 GOCACHE=/tmp/factory-go-cache GOTOOLCHAIN=local GO111MODULE=off /opt/factory-go/bin/go run ${module.authentik_config.blueprint_apply_script}"
+
+    environment = {
+      AUTHENTIK_API_URL           = local.authentik_url
+      AUTHENTIK_BLUEPRINT_CONTENT = each.value.content
+      AUTHENTIK_BLUEPRINT_CONTEXT = jsonencode(each.value.context)
+      AUTHENTIK_TOKEN             = local.authentik_token
+    }
+  }
+}

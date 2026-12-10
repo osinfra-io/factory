@@ -221,15 +221,6 @@ resource "authentik_group" "browser" {
 # authentik Policy Binding
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/policy_binding
 
-resource "authentik_policy_binding" "authentication_stage_policies" {
-  for_each = local.authentication_stage_policy_bindings
-
-  failure_result = true
-  order          = 10
-  policy         = data.authentik_policy_expression.authentication_stage_policies[each.key].id
-  target         = authentik_flow_stage_binding.authentication_stages[each.key].id
-}
-
 resource "authentik_policy_binding" "browser_access" {
   for_each = var.browser_group_policy_bindings
 
@@ -237,17 +228,6 @@ resource "authentik_policy_binding" "browser_access" {
   order          = 0
   policy         = authentik_policy_expression.browser_access[local.browser_access_policy_names[each.key]].id
   target         = authentik_application.browser[each.key].uuid
-}
-
-resource "authentik_policy_binding" "google_authentication_sso" {
-  lifecycle {
-    enabled = local.google_oauth_enabled
-  }
-
-  failure_result = false
-  order          = 0
-  policy         = authentik_policy_expression.google_authentication_sso.id
-  target         = authentik_flow.google_authentication.uuid
 }
 
 # authentik Expression Policy

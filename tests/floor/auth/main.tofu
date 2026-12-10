@@ -6,24 +6,6 @@ resource "authentik_group" "floor_approvers" {
   users = local.approver_user_ids
 }
 
-# authentik Token
-# https://search.opentofu.org/provider/goauthentik/authentik/latest/docs/resources/token
-
-# An app password is what the outpost accepts as HTTP Basic credentials.
-resource "authentik_token" "floor_verify" {
-  identifier   = "floor-verify-app-password"
-  intent       = "app_password"
-  retrieve_key = true
-  user         = tonumber(authentik_user.floor_verify.id)
-}
-
-resource "authentik_token" "floor_visitor" {
-  identifier   = "floor-visitor-app-password"
-  intent       = "app_password"
-  retrieve_key = true
-  user         = tonumber(authentik_user.floor_visitor.id)
-}
-
 # authentik User
 # https://search.opentofu.org/provider/goauthentik/authentik/latest/docs/resources/user
 
@@ -45,19 +27,4 @@ resource "authentik_user" "floor_visitor" {
   groups   = [data.authentik_group.all.id]
   name     = "floor visitor"
   username = var.visitor_username
-}
-
-# Local Sensitive File
-# https://search.opentofu.org/provider/hashicorp/local/latest/docs/resources/sensitive_file
-
-resource "local_sensitive_file" "verify_token" {
-  content         = authentik_token.floor_verify.key
-  file_permission = "0600"
-  filename        = var.token_file
-}
-
-resource "local_sensitive_file" "visitor_token" {
-  content         = authentik_token.floor_visitor.key
-  file_permission = "0600"
-  filename        = var.visitor_token_file
 }
