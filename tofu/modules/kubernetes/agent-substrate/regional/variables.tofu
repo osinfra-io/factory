@@ -57,6 +57,15 @@ variable "rustfs_secret_key" {
   type        = string
 }
 
+variable "substrate_postrender" {
+  default     = null
+  description = "Optional Helm post-renderer for the main chart; production Runtime uses it to patch a Cloud SQL Auth Proxy sidecar into ate-api-server, which the chart does not support natively"
+  type = object({
+    args        = optional(list(string), [])
+    binary_path = string
+  })
+}
+
 variable "substrate_version" {
   default     = "1.0.1"
   description = "Agent Substrate Helm chart version"

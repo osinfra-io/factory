@@ -7,9 +7,10 @@ resource "helm_release" "substrate" {
     helm_release.substrate_crds
   ]
 
-  chart     = local.substrate_chart
-  name      = "substrate"
-  namespace = var.namespace
+  chart      = local.substrate_chart
+  name       = "substrate"
+  namespace  = var.namespace
+  postrender = var.substrate_postrender
 
   set_sensitive = local.substrate_sensitive_values
 
