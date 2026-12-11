@@ -99,13 +99,14 @@ resource "kubernetes_secret_v1" "postgres_setup" {
 # Grants the owner and read/write logins membership in the stable substrate_owner and
 # substrate_readwrite roles, and creates the substrate schema, before the Helm release's first
 # connection. The script is idempotent (it takes a transaction-scoped advisory lock and only
-# creates or alters what is missing), so reapplying this unchanged Job spec on later applies is a
-# no-op: Kubernetes Job specs are immutable, and OpenTofu does not recreate it without a change.
+# creates or alters what is missing); the Job's name is suffixed with a hash of its SQL script and
+# credential inputs, so Kubernetes Job specs' immutability only forces a replacement (and a rerun)
+# when the script or credentials actually change, not on every apply.
 resource "kubernetes_job_v1" "postgres_setup" {
   for_each = local.instances
 
   metadata {
-    name      = local.postgres_setup_job_name
+    name      = local.postgres_setup_job_full_name
     namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
@@ -114,7 +115,7 @@ resource "kubernetes_job_v1" "postgres_setup" {
 
     template {
       metadata {
-        name = local.postgres_setup_job_name
+        name = local.postgres_setup_job_full_name
       }
 
       spec {

@@ -7,6 +7,18 @@ locals {
 
   postgres_setup_job_name = "agent-substrate-postgres-setup"
 
+  # The Job only reruns when its own spec changes, so its name must change whenever the SQL
+  # script or the credentials it applies change; otherwise Helm would proceed against a stale
+  # schema/role setup after a rotated password or an updated script. Hashing a sensitive input is
+  # safe here because only the resulting SHA-256 digest (not the credentials themselves) is
+  # exposed in the plan.
+  postgres_setup_job_full_name = "${local.postgres_setup_job_name}-${local.postgres_setup_job_suffix}"
+
+  postgres_setup_job_suffix = substr(nonsensitive(sha256(jsonencode({
+    env = local.global.postgres_setup_env
+    sql = filesha256("${path.module}/postgres-setup.sql")
+  }))), 0, 10)
+
   stage = "agent-substrate"
 
   substrate_postrender = {
