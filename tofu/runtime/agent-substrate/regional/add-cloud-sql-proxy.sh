@@ -2,16 +2,20 @@
 
 set -euo pipefail
 
-# Helm post-renderer: strategic-merge-patches a Cloud SQL Auth Proxy sidecar into the
-# ate-api-server Deployment, and the Workload Identity annotation into its ServiceAccount. Unlike
-# authentik's chart, the upstream substrate chart has no extraContainers or serviceAccount
-# annotations hook, so this patch targets those two resources by kind and name; every other
-# rendered manifest passes through unchanged.
+# Helm post-renderer: strategic-merge-patches a Cloud SQL Auth Proxy sidecar and a credential
+# checksum annotation into the ate-api-server Deployment's pod template, and the Workload Identity
+# annotation into its ServiceAccount. Unlike authentik's chart, the upstream substrate chart has
+# no extraContainers or serviceAccount annotations hook, so this patch targets those two resources
+# by kind and name; every other rendered manifest passes through unchanged. The checksum
+# annotation changes whenever the owner/read-write connection strings change, forcing a rollout so
+# running pods pick up rotated credentials instead of continuing to use ones the setup Job has
+# already replaced in PostgreSQL.
 # https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/cloud-sql.md
 
 cloud_sql_connection_name=$1
 cloud_sql_proxy_image=$2
 cloud_sql_service_account_email=$3
+postgres_credentials_checksum=$4
 
 work_dir=$(mktemp -d)
 trap 'rm -rf "${work_dir}"' EXIT
@@ -27,6 +31,11 @@ cat >"${sidecar_patch_file}" <<PATCH
 {
   "spec": {
     "template": {
+      "metadata": {
+        "annotations": {
+          "checksum/postgres-credentials": "${postgres_credentials_checksum}"
+        }
+      },
       "spec": {
         "initContainers": [
           {

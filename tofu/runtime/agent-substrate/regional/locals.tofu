@@ -19,6 +19,11 @@ locals {
     sql = filesha256("${path.module}/postgres-setup.sql")
   }))), 0, 10)
 
+  # Changes whenever the owner/read-write connection strings change, so the postrender script can
+  # stamp it onto ate-api-server's pod template and force a rollout; the chart reads these Secrets
+  # through environment variables, which do not refresh on their own when a password rotates.
+  postgres_credentials_checksum = nonsensitive(sha256(jsonencode(local.global.secret_env)))
+
   stage = "agent-substrate"
 
   substrate_postrender = {
@@ -27,6 +32,7 @@ locals {
       local.global.cloud_sql_connection_name,
       local.cloud_sql_proxy_image,
       local.global.cloud_sql_service_account_email,
+      local.postgres_credentials_checksum,
     ]
     binary_path = "bash"
   }
