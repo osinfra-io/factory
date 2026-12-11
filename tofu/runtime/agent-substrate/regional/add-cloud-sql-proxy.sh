@@ -56,6 +56,18 @@ first=1
 for doc in "${work_dir}"/*.yaml; do
   [ -s "${doc}" ] || continue
 
+  # A document that is only comments (e.g. Helm's "# Source: ..." header for a template gated by a
+  # false condition) has no object for kubectl to patch; pass it through unchanged rather than
+  # letting the failing patch command abort the whole script under set -e.
+  if ! grep -q '^kind:' "${doc}"; then
+    if [ "${first}" -eq 0 ]; then
+      echo "---"
+    fi
+    first=0
+    cat "${doc}"
+    continue
+  fi
+
   kind=$(kubectl patch --local --filename="${doc}" --type=merge --patch='{}' --output=jsonpath='{.kind}')
   name=$(kubectl patch --local --filename="${doc}" --type=merge --patch='{}' --output=jsonpath='{.metadata.name}')
 
