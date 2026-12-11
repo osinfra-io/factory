@@ -6,12 +6,18 @@
 # https://github.com/osinfra-io/factory/issues/30
 # https://github.com/ai-on-gke/substrate-gke (docs/guides/operator-install.md, "Snapshot storage")
 
+# Substrate v1.0.1's cleanup deletes live objects without specifying a generation, so with the
+# module's default versioning enabled, cleaned-up snapshots would remain as noncurrent, billable
+# versions indefinitely; disable versioning rather than bound it with a lifecycle rule the module
+# doesn't yet support.
+
 module "agent_substrate_object_store" {
   source = "../../modules/google/storage-bucket"
 
-  location = local.primary_region
-  name     = local.object_store_bucket_name
-  project  = local.project
+  location   = local.primary_region
+  name       = local.object_store_bucket_name
+  project    = local.project
+  versioning = false
 }
 
 # The Cloud SQL Auth Proxy sidecar patched into ate-api-server connects as this service account
@@ -81,6 +87,16 @@ resource "google_sql_user" "agent_substrate_admin" {
 resource "google_storage_bucket_iam_member" "agent_substrate_object_store_admin" {
   bucket = module.agent_substrate_object_store.name
   member = "serviceAccount:${google_service_account.agent_substrate_object_store.email}"
+  role   = "roles/storage.objectAdmin"
+}
+
+# ate-api-server's control sidecar runs snapshot copy/cleanup operations with its ambient Cloud
+# SQL Auth Proxy identity rather than impersonating the transfer service account above (only
+# individual transfer tokens do that), so that identity needs its own object access on the bucket.
+
+resource "google_storage_bucket_iam_member" "agent_substrate_object_store_cloud_sql_admin" {
+  bucket = module.agent_substrate_object_store.name
+  member = local.cloud_sql_member
   role   = "roles/storage.objectAdmin"
 }
 
