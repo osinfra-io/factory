@@ -1,6 +1,30 @@
+# GCS snapshot object store. ate-api-server brokers a credential exchange for atelet and its own
+# objectstore-plugin sidecar: its already Workload-Identity-bound Cloud SQL Auth Proxy service
+# account impersonates this dedicated service account to mint short-lived transfer tokens, so
+# atelet never needs its own Google identity. This replaces the bundled RustFS deployment's
+# static access/secret keys for real environments.
+# https://github.com/osinfra-io/factory/issues/30
+# https://github.com/ai-on-gke/substrate-gke (docs/guides/operator-install.md, "Snapshot storage")
+
+# Substrate v1.0.1's cleanup deletes live objects without specifying a generation, so with the
+# module's default versioning enabled, cleaned-up snapshots would remain as noncurrent, billable
+# versions indefinitely; disable versioning rather than bound it with a lifecycle rule the module
+# doesn't yet support.
+
+module "agent_substrate_object_store" {
+  source = "../../modules/google/storage-bucket"
+
+  location   = local.primary_region
+  name       = local.object_store_bucket_name
+  project    = local.project
+  versioning = false
+}
+
 # The Cloud SQL Auth Proxy sidecar patched into ate-api-server connects as this service account
 # through Workload Identity to establish the tunnel to the private-IP instance; the login users
 # below still authenticate with their own passwords over that tunnel, matching authentik's pattern.
+# This is also the only Google identity ate-api-server's pods carry, so it doubles as the
+# impersonator for the snapshot transfer service account above.
 
 resource "google_project_iam_member" "agent_substrate_cloud_sql_client" {
   member  = local.cloud_sql_member
@@ -14,10 +38,22 @@ resource "google_service_account" "agent_substrate_cloud_sql" {
   project      = local.project
 }
 
+resource "google_service_account" "agent_substrate_object_store" {
+  account_id   = "agent-substrate-object-store"
+  display_name = "Agent Substrate Snapshot Object Store"
+  project      = local.project
+}
+
 resource "google_service_account_iam_member" "agent_substrate_cloud_sql_workload_identity" {
   member             = local.workload_identity_member
   role               = "roles/iam.workloadIdentityUser"
   service_account_id = google_service_account.agent_substrate_cloud_sql.name
+}
+
+resource "google_service_account_iam_member" "agent_substrate_object_store_token_creator" {
+  member             = local.cloud_sql_member
+  role               = "roles/iam.serviceAccountTokenCreator"
+  service_account_id = google_service_account.agent_substrate_object_store.name
 }
 
 resource "google_sql_database" "agent_substrate" {
@@ -46,6 +82,28 @@ resource "google_sql_user" "agent_substrate_admin" {
   name     = "postgres"
   password = random_password.agent_substrate_admin.result
   project  = local.project
+}
+
+resource "google_storage_bucket_iam_member" "agent_substrate_object_store_admin" {
+  bucket = module.agent_substrate_object_store.name
+  member = "serviceAccount:${google_service_account.agent_substrate_object_store.email}"
+  role   = "roles/storage.objectAdmin"
+}
+
+# ate-api-server's control sidecar runs snapshot copy/cleanup operations with its ambient Cloud
+# SQL Auth Proxy identity rather than impersonating the transfer service account above (only
+# individual transfer tokens do that), so that identity needs its own object access on the bucket.
+
+resource "google_storage_bucket_iam_member" "agent_substrate_object_store_cloud_sql_admin" {
+  bucket = module.agent_substrate_object_store.name
+  member = local.cloud_sql_member
+  role   = "roles/storage.objectAdmin"
+}
+
+resource "google_storage_bucket_iam_member" "agent_substrate_object_store_viewer" {
+  bucket = module.agent_substrate_object_store.name
+  member = "serviceAccount:${google_service_account.agent_substrate_object_store.email}"
+  role   = "roles/storage.legacyBucketReader"
 }
 
 # The owner and read/write logins are intentionally not created as google_sql_user resources.
