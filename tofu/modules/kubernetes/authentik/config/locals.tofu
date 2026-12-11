@@ -454,6 +454,10 @@ locals {
 
   flux_issuer_url = local.flux_oidc_enabled ? "${local.authentik_base_url}/application/o/flux/" : null
 
+  # Without a launch URL, authentik's application tile falls back to its own o/flux/ endpoint,
+  # which 404s outside an active OAuth2 flow; point it at the Flux Web UI instead.
+  flux_launch_url = local.flux_oidc_enabled ? "https://${var.flux_hostname}/" : null
+
   flux_oidc_enabled = var.flux_hostname != null
 
   flux_redirect_uris = local.flux_oidc_enabled ? concat(

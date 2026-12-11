@@ -113,9 +113,8 @@ run "factory_access_policy" {
       agentgateway = tolist(["factory: agentgateway Admins"])
       development  = tolist(["all"])
       floor        = tolist(["all"])
-      flux-browser = tolist(["factory: Flux Readers", "factory: Flux Admins"])
       kagent       = tolist(["factory: kagent Admins"])
     })
-    error_message = "The platform's shared browser applications must retain their intended group bindings."
+    error_message = "The platform's shared browser applications must retain their intended group bindings without a Flux proxy application."
   }
 }

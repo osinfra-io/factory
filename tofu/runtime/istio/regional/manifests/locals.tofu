@@ -173,32 +173,6 @@ locals {
       required_groups = local.factory_health_policy.required_groups
       required_roles  = []
     },
-    {
-      audiences    = []
-      host         = local.flux_hostname
-      key          = "${local.cluster.team}-flux-flux-${local.team_subdomain}-global"
-      mode         = "browser"
-      path         = "/"
-      public_paths = []
-      required_groups = [
-        "${local.cluster.team}: Flux Readers",
-        "${local.cluster.team}: Flux Admins",
-      ]
-      required_roles = []
-    },
-    {
-      audiences    = []
-      host         = local.flux_regional_hostname
-      key          = "${local.cluster.team}-flux-flux-${local.team_subdomain}-zonal"
-      mode         = "browser"
-      path         = "/"
-      public_paths = []
-      required_groups = [
-        "${local.cluster.team}: Flux Readers",
-        "${local.cluster.team}: Flux Admins",
-      ]
-      required_roles = []
-    },
   ]
 
   global = data.terraform_remote_state.global.outputs

@@ -41,11 +41,6 @@ locals {
 
   factory_health_route = var.teams.factory.workload_project.kubernetes_engine.namespaces.factory-health.routes.factory-health
 
-  flux_callback_routes = {
-    for key, route in module.gateway_auth.callback_routes : key => route
-    if route.host == "flux.localhost"
-  }
-
   flux_namespace = "flux-system"
 
   flux_routes = {
@@ -115,7 +110,6 @@ locals {
         path              = local.factory_health_route.path
       }
     },
-    local.flux_callback_routes,
     local.flux_routes,
   )
 
