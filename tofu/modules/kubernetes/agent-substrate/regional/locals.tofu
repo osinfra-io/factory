@@ -4,6 +4,23 @@
 locals {
   api_endpoint = "dns:///api.${var.namespace}.svc:443"
 
+  # objectStorePlugin.extraEnv is a shared value path rendered verbatim into both the
+  # ate-api-server and atelet pod templates, so changing either of these values changes the
+  # pod spec and triggers a Kubernetes rollout automatically. Without this, a later change to
+  # the snapshot location or transfer service account would update only the Helm-managed
+  # ConfigMap those values are otherwise sourced from, leaving already-running pods on the old
+  # values until something else happens to restart them.
+  gcs_object_store_rollout_env = var.object_store_backend == "gcs" ? [
+    {
+      name  = "AGENT_SUBSTRATE_SNAPSHOT_LOCATION"
+      value = var.object_store_snapshot_location
+    },
+    {
+      name  = "AGENT_SUBSTRATE_TRANSFER_SERVICE_ACCOUNT"
+      value = var.object_store_transfer_service_account_email
+    }
+  ] : []
+
   # RustFS is the chart's bundled, self-hosted S3-compatible store; atelet reaches it as a
   # ClusterIP Service in the same namespace. The separate substrate-atelet chart used for this
   # release reads its backend selection under objectStore.backend (not atelet.storageBackend,
@@ -20,6 +37,9 @@ locals {
     }) : yamlencode({
     objectStore = {
       backend = "gcs"
+    }
+    objectStorePlugin = {
+      extraEnv = local.gcs_object_store_rollout_env
     }
   })
 
@@ -47,9 +67,10 @@ locals {
       snapshotLocation = var.object_store_snapshot_location
     } : {}
 
-    objectStorePlugin = var.object_store_backend == "gcs" ? {
-      transferServiceAccount = var.object_store_transfer_service_account_email
-    } : {}
+    objectStorePlugin = {
+      extraEnv               = local.gcs_object_store_rollout_env
+      transferServiceAccount = var.object_store_backend == "gcs" ? var.object_store_transfer_service_account_email : ""
+    }
 
     postgres = {
       ownerConnectionStringSecretRef = {

@@ -111,6 +111,21 @@ run "gcs_object_store_backend" {
     condition     = yamldecode(helm_release.substrate_atelet.values[0]).objectStore.backend == "gcs"
     error_message = "The GCS backend must configure the separate atelet release's own objectStore.backend, which it reads independently of the main chart's atelet.storageBackend."
   }
+
+  assert {
+    condition = (
+      contains(yamldecode(helm_release.substrate.values[0]).objectStorePlugin.extraEnv, {
+        name  = "AGENT_SUBSTRATE_SNAPSHOT_LOCATION"
+        value = "gs://agent-substrate-snapshots/"
+      }) &&
+      contains(yamldecode(helm_release.substrate.values[0]).objectStorePlugin.extraEnv, {
+        name  = "AGENT_SUBSTRATE_TRANSFER_SERVICE_ACCOUNT"
+        value = "agent-substrate-transfer@example-project.iam.gserviceaccount.com"
+      }) &&
+      yamldecode(helm_release.substrate_atelet.values[0]).objectStorePlugin.extraEnv == yamldecode(helm_release.substrate.values[0]).objectStorePlugin.extraEnv
+    )
+    error_message = "Both releases must bake the snapshot location and transfer service account into pod-template env vars so changing either triggers a rollout, since the ConfigMap-sourced values alone do not."
+  }
 }
 
 run "gcs_object_store_backend_requires_snapshot_location" {
