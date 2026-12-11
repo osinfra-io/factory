@@ -12,9 +12,15 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 --
--- Vendored unmodified from kagent-dev/substrate's pkg/postgressetup/setup.sql. It is the
--- upstream-documented way to provision an external (bring-your-own) PostgreSQL database for the
--- substrate chart: https://github.com/agent-substrate/substrate/blob/main/docs/guides/postgres.md
+-- Vendored from kagent-dev/substrate's pkg/postgressetup/setup.sql, the upstream-documented way
+-- to provision an external (bring-your-own) PostgreSQL database for the substrate chart:
+-- https://github.com/agent-substrate/substrate/blob/main/docs/guides/postgres.md
+--
+-- Adapted for Cloud SQL: the administrator connection below is Cloud SQL's built-in postgres
+-- login, which is cloudsqlsuperuser rather than a true PostgreSQL superuser. On PostgreSQL 16+,
+-- role membership no longer implies SET ROLE by itself, so this script explicitly grants the
+-- administrator owner_role membership with INHERIT and SET before using that role's authority to
+-- create the schema and set its default privileges.
 
 SELECT
     set_config('agent_substrate.setup_schema', :'substrate_schema', true) AS schema,
@@ -67,6 +73,11 @@ BEGIN
 
     EXECUTE format('GRANT %I TO %I', owner_role, owner_user);
     EXECUTE format('GRANT %I TO %I', readwrite_role, readwrite_user);
+
+    -- Cloud SQL's postgres administrator is cloudsqlsuperuser, not a true superuser, so it must
+    -- hold explicit, settable membership in owner_role before it can create a schema owned by
+    -- that role or alter that role's default privileges below.
+    EXECUTE format('GRANT %I TO %I WITH INHERIT TRUE, SET TRUE', owner_role, current_user);
 
     SELECT pg_get_userbyid(nspowner) INTO schema_owner FROM pg_namespace WHERE nspname = schema_name;
     IF NOT FOUND THEN

@@ -20,7 +20,7 @@ output "database_name" {
 
 output "owner_user" {
   description = "Name of the PostgreSQL owner login; must be granted membership in the substrate_owner role before first use"
-  value       = google_sql_user.agent_substrate_owner.name
+  value       = local.owner_user
 }
 
 output "postgres_admin_password" {
@@ -41,7 +41,7 @@ output "postgres_setup_env" {
 
 output "read_write_user" {
   description = "Name of the PostgreSQL read/write login; must be granted membership in the substrate_readwrite role before first use"
-  value       = google_sql_user.agent_substrate_readwrite.name
+  value       = local.read_write_user
 }
 
 output "secret_env" {

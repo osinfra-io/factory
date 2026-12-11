@@ -2,6 +2,8 @@
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
 
 resource "kubernetes_namespace_v1" "agent_substrate" {
+  for_each = local.instances
+
   metadata {
     name = local.namespace
   }
@@ -11,9 +13,11 @@ resource "kubernetes_namespace_v1" "agent_substrate" {
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/secret_v1
 
 resource "kubernetes_secret_v1" "postgres_owner" {
+  for_each = local.instances
+
   metadata {
     name      = "substrate-postgres-owner"
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   data = {
@@ -22,9 +26,11 @@ resource "kubernetes_secret_v1" "postgres_owner" {
 }
 
 resource "kubernetes_secret_v1" "postgres_read_write" {
+  for_each = local.instances
+
   metadata {
     name      = "substrate-postgres-readwrite"
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   data = {
@@ -36,24 +42,30 @@ resource "kubernetes_secret_v1" "postgres_read_write" {
 # the module's sensitive Helm values) and atelet, which reads them from this Secret.
 
 resource "random_password" "rustfs_access_key" {
+  for_each = local.instances
+
   length  = 32
   special = false
 }
 
 resource "random_password" "rustfs_secret_key" {
+  for_each = local.instances
+
   length  = 40
   special = false
 }
 
 resource "kubernetes_secret_v1" "rustfs_credentials" {
+  for_each = local.instances
+
   metadata {
     name      = "rustfs-credentials"
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   data = {
-    AWS_ACCESS_KEY_ID     = random_password.rustfs_access_key.result
-    AWS_SECRET_ACCESS_KEY = random_password.rustfs_secret_key.result
+    AWS_ACCESS_KEY_ID     = random_password.rustfs_access_key[each.key].result
+    AWS_SECRET_ACCESS_KEY = random_password.rustfs_secret_key[each.key].result
   }
 }
 
@@ -61,9 +73,11 @@ resource "kubernetes_secret_v1" "rustfs_credentials" {
 # https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/cloud-sql.md#2-one-time-roles-and-schema-privileges
 
 resource "kubernetes_config_map_v1" "postgres_setup" {
+  for_each = local.instances
+
   metadata {
     name      = "${local.postgres_setup_job_name}-sql"
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   data = {
@@ -72,9 +86,11 @@ resource "kubernetes_config_map_v1" "postgres_setup" {
 }
 
 resource "kubernetes_secret_v1" "postgres_setup" {
+  for_each = local.instances
+
   metadata {
     name      = "${local.postgres_setup_job_name}-env"
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   data = local.global.postgres_setup_env
@@ -86,9 +102,11 @@ resource "kubernetes_secret_v1" "postgres_setup" {
 # creates or alters what is missing), so reapplying this unchanged Job spec on later applies is a
 # no-op: Kubernetes Job specs are immutable, and OpenTofu does not recreate it without a change.
 resource "kubernetes_job_v1" "postgres_setup" {
+  for_each = local.instances
+
   metadata {
     name      = local.postgres_setup_job_name
-    namespace = kubernetes_namespace_v1.agent_substrate.metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
   }
 
   spec {
@@ -122,7 +140,7 @@ resource "kubernetes_job_v1" "postgres_setup" {
 
           env_from {
             secret_ref {
-              name = kubernetes_secret_v1.postgres_setup.metadata[0].name
+              name = kubernetes_secret_v1.postgres_setup[each.key].metadata[0].name
             }
           }
 
@@ -139,7 +157,7 @@ resource "kubernetes_job_v1" "postgres_setup" {
           name = "sql"
 
           config_map {
-            name = kubernetes_config_map_v1.postgres_setup.metadata[0].name
+            name = kubernetes_config_map_v1.postgres_setup[each.key].metadata[0].name
           }
         }
       }
@@ -166,9 +184,11 @@ module "agent_substrate" {
     kubernetes_secret_v1.rustfs_credentials
   ]
 
+  for_each = local.instances
+
   ingress_allowed_spiffe_ids = ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
-  namespace                  = kubernetes_namespace_v1.agent_substrate.metadata[0].name
-  rustfs_access_key          = random_password.rustfs_access_key.result
-  rustfs_secret_key          = random_password.rustfs_secret_key.result
+  namespace                  = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  rustfs_access_key          = random_password.rustfs_access_key[each.key].result
+  rustfs_secret_key          = random_password.rustfs_secret_key[each.key].result
   substrate_postrender       = local.substrate_postrender
 }

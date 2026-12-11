@@ -48,19 +48,12 @@ resource "google_sql_user" "agent_substrate_admin" {
   project  = local.project
 }
 
-resource "google_sql_user" "agent_substrate_owner" {
-  instance = local.cloud_sql_instance.name
-  name     = local.owner_user
-  password = random_password.agent_substrate_owner.result
-  project  = local.project
-}
-
-resource "google_sql_user" "agent_substrate_readwrite" {
-  instance = local.cloud_sql_instance.name
-  name     = local.read_write_user
-  password = random_password.agent_substrate_readwrite.result
-  project  = local.project
-}
+# The owner and read/write logins are intentionally not created as google_sql_user resources.
+# Cloud SQL's API always grants an API-created, non-IAM PostgreSQL user the cloudsqlsuperuser
+# role with CREATEROLE and CREATEDB set directly on the role, which the regional stage's one-time
+# Job rejects as an unexpected managed-role conflict before it will create the substrate_owner and
+# substrate_readwrite roles. The Job's own CREATE ROLE statements create these restricted logins
+# directly over the administrator connection instead, bypassing that automatic grant entirely.
 
 # These passwords are generated once and shared by every regional deployment, so all instances
 # authenticate the same owner and read/write logins against the single Cloud SQL primary.

@@ -14,6 +14,7 @@ locals {
       abspath("${path.module}/add-cloud-sql-proxy.sh"),
       local.global.cloud_sql_connection_name,
       local.cloud_sql_proxy_image,
+      local.global.cloud_sql_service_account_email,
     ]
     binary_path = "bash"
   }

@@ -3,13 +3,15 @@
 set -euo pipefail
 
 # Helm post-renderer: strategic-merge-patches a Cloud SQL Auth Proxy sidecar into the
-# ate-api-server Deployment. Unlike authentik's chart, the upstream substrate chart has no
-# extraContainers hook, so this patch targets that one resource by kind and name; every other
+# ate-api-server Deployment, and the Workload Identity annotation into its ServiceAccount. Unlike
+# authentik's chart, the upstream substrate chart has no extraContainers or serviceAccount
+# annotations hook, so this patch targets those two resources by kind and name; every other
 # rendered manifest passes through unchanged.
 # https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/cloud-sql.md
 
 cloud_sql_connection_name=$1
 cloud_sql_proxy_image=$2
+cloud_sql_service_account_email=$3
 
 work_dir=$(mktemp -d)
 trap 'rm -rf "${work_dir}"' EXIT
@@ -20,8 +22,8 @@ awk -v dir="${work_dir}" '
   { print > out }
 '
 
-patch_file="${work_dir}/sidecar-patch.json"
-cat >"${patch_file}" <<PATCH
+sidecar_patch_file="${work_dir}/sidecar-patch.json"
+cat >"${sidecar_patch_file}" <<PATCH
 {
   "spec": {
     "template": {
@@ -36,6 +38,9 @@ cat >"${patch_file}" <<PATCH
               "--quiet",
               "--structured-logs",
               "--port=5432",
+              "--health-check",
+              "--http-address=0.0.0.0",
+              "--http-port=9801",
               "${cloud_sql_connection_name}"
             ],
             "securityContext": { "runAsNonRoot": true },
@@ -47,6 +52,17 @@ cat >"${patch_file}" <<PATCH
           }
         ]
       }
+    }
+  }
+}
+PATCH
+
+service_account_patch_file="${work_dir}/service-account-patch.json"
+cat >"${service_account_patch_file}" <<PATCH
+{
+  "metadata": {
+    "annotations": {
+      "iam.gke.io/gcp-service-account": "${cloud_sql_service_account_email}"
     }
   }
 }
@@ -77,7 +93,9 @@ for doc in "${work_dir}"/*.yaml; do
   first=0
 
   if [ "${kind}" = "Deployment" ] && [ "${name}" = "ate-api-server" ]; then
-    kubectl patch --local --filename="${doc}" --type=strategic --patch-file="${patch_file}" --output=yaml
+    kubectl patch --local --filename="${doc}" --type=strategic --patch-file="${sidecar_patch_file}" --output=yaml
+  elif [ "${kind}" = "ServiceAccount" ] && [ "${name}" = "ate-api-server" ]; then
+    kubectl patch --local --filename="${doc}" --type=merge --patch-file="${service_account_patch_file}" --output=yaml
   else
     cat "${doc}"
   fi
