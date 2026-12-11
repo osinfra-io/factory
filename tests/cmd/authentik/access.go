@@ -127,21 +127,30 @@ func verifyAccess(work string) error {
 	expectedLaunches := map[string]string{
 		"agentgateway":   "https://agentgateway.localhost/ui/",
 		"factory-health": "https://dev.localhost/factory-health/auth",
-		"Flux (Browser)": "https://flux.localhost/",
 		"kagent":         "https://kagent.localhost/",
 	}
 	expectedIcons := map[string]string{
 		"agentgateway":   "https://docs.osinfra.io/img/authentik/applications/agentgateway.svg",
 		"factory-health": "https://docs.osinfra.io/img/mirko-transparent.png",
-		"Flux (Browser)": "https://docs.osinfra.io/img/authentik/applications/flux.svg",
 		"OpenBao":        "https://docs.osinfra.io/img/authentik/applications/openbao.svg",
 		"kagent":         "https://docs.osinfra.io/img/authentik/applications/kagent.svg",
 	}
 	// floor-api is called by machines, so its application is hidden and carries no launch URL or icon.
 	hiddenApplications := map[string]bool{"floor": true}
-	expectedNames := map[string]bool{"agentgateway": true, "factory-health": true, "floor": true, "Flux (Browser)": true, "kagent": true}
+	expectedNames := map[string]bool{"agentgateway": true, "factory-health": true, "floor": true, "kagent": true}
 	if !maps.Equal(nameSet(applications, "name"), expectedNames) {
 		return local.Failf("Browser applications do not have the expected descriptive names")
+	}
+	fluxApplications := objects("authentik_application", "flux")
+	if len(fluxApplications) != 1 {
+		return local.Failf("The native Flux OIDC application must remain configured")
+	}
+	flux, err := api("core/applications/flux/", nil)
+	if err != nil {
+		return err
+	}
+	if flux.Str("name") != "Flux" {
+		return local.Failf("The native Flux OIDC application must retain its dashboard entry")
 	}
 	for _, application := range applications {
 		actual, err := api("core/applications/"+application.Str("slug")+"/", nil)
@@ -175,7 +184,6 @@ func verifyAccess(work string) error {
 	expectedPolicyNames := map[string]bool{
 		"agentgateway-browser-access":      true,
 		"floor-browser-access":             true,
-		"flux-browser-access":              true,
 		"kagent-browser-access":            true,
 		"local-development-browser-access": true,
 	}
