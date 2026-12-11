@@ -152,6 +152,9 @@ func verifyAccess(work string) error {
 	if flux.Str("name") != "Flux" {
 		return local.Failf("The native Flux OIDC application must retain its dashboard entry")
 	}
+	if flux.Str("meta_launch_url") != "https://flux.localhost/" {
+		return local.Failf("The native Flux OIDC application must launch the Flux Web UI, not authentik's own OAuth2 endpoint")
+	}
 	for _, application := range applications {
 		actual, err := api("core/applications/"+application.Str("slug")+"/", nil)
 		if err != nil {

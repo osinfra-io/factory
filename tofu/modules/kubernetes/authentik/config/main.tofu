@@ -57,6 +57,7 @@ resource "authentik_application" "flux" {
   }
 
   meta_icon         = var.flux_application_icon
+  meta_launch_url   = local.flux_launch_url
   name              = "Flux"
   protocol_provider = authentik_provider_oauth2.flux.id
   slug              = "flux"
