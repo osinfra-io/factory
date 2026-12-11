@@ -43,5 +43,5 @@ TF_WORKSPACE=us-east1-b-runtime-sandbox tofu -chdir=tofu/runtime/regional test
 
 ## Future work
 
-kagent and agent-substrate have Factory modules and local test fixtures only. They are
-not deployed to Sandbox because pneuma has no equivalent.
+kagent has a Factory module and local test fixture only. It is not deployed to Sandbox
+because pneuma has no equivalent.
