@@ -29,9 +29,10 @@ run "postgres_secrets" {
   }
 
   variables {
-    namespace         = "ate-system"
-    rustfs_access_key = "test-access"
-    rustfs_secret_key = "test-secret"
+    namespace            = "ate-system"
+    object_store_backend = "rustfs"
+    rustfs_access_key    = "test-access"
+    rustfs_secret_key    = "test-secret"
   }
 
   assert {
@@ -53,6 +54,7 @@ run "atelet_release_and_router_allowlist" {
   variables {
     ingress_allowed_spiffe_ids = ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
     namespace                  = "ate-system"
+    object_store_backend       = "rustfs"
     rustfs_access_key          = "test-access"
     rustfs_secret_key          = "test-secret"
   }
@@ -73,5 +75,94 @@ run "atelet_release_and_router_allowlist" {
   assert {
     condition     = yamldecode(helm_release.substrate.values[0]).atenetRouter.ingressAllowedSPIFFEIDs == ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
     error_message = "The router allowlist must come from the caller and stay default-deny when empty."
+  }
+}
+
+run "gcs_object_store_backend" {
+  command = plan
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace                                   = "ate-system"
+    object_store_backend                        = "gcs"
+    object_store_snapshot_location              = "gs://agent-substrate-snapshots/"
+    object_store_transfer_service_account_email = "agent-substrate-transfer@example-project.iam.gserviceaccount.com"
+  }
+
+  assert {
+    condition = (
+      yamldecode(helm_release.substrate.values[0]).rustfs.enabled == false &&
+      yamldecode(helm_release.substrate.values[0]).atelet.storageBackend == "gcs" &&
+      yamldecode(helm_release.substrate.values[0]).ateApi.snapshotLocation == "gs://agent-substrate-snapshots/" &&
+      yamldecode(helm_release.substrate.values[0]).objectStorePlugin.transferServiceAccount == "agent-substrate-transfer@example-project.iam.gserviceaccount.com"
+    )
+    error_message = "The GCS backend must disable RustFS and wire atelet's storage backend, snapshot location, and transfer service account."
+  }
+
+  assert {
+    condition     = length(helm_release.substrate.set_sensitive) == 0
+    error_message = "GCS snapshot storage must not pass RustFS static credentials."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.substrate_atelet.values[0]).objectStore.backend == "gcs"
+    error_message = "The GCS backend must configure the separate atelet release's own objectStore.backend, which it reads independently of the main chart's atelet.storageBackend."
+  }
+}
+
+run "gcs_object_store_backend_requires_snapshot_location" {
+  command = plan
+
+  expect_failures = [
+    var.object_store_snapshot_location,
+  ]
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace                                   = "ate-system"
+    object_store_backend                        = "gcs"
+    object_store_transfer_service_account_email = "agent-substrate-transfer@example-project.iam.gserviceaccount.com"
+  }
+}
+
+run "gcs_object_store_backend_requires_transfer_service_account" {
+  command = plan
+
+  expect_failures = [
+    var.object_store_transfer_service_account_email,
+  ]
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace                      = "ate-system"
+    object_store_backend           = "gcs"
+    object_store_snapshot_location = "gs://agent-substrate-snapshots/"
+  }
+}
+
+run "rustfs_object_store_backend_requires_credentials" {
+  command = plan
+
+  expect_failures = [
+    var.rustfs_access_key,
+    var.rustfs_secret_key,
+  ]
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace            = "ate-system"
+    object_store_backend = "rustfs"
   }
 }

@@ -38,37 +38,6 @@ resource "kubernetes_secret_v1" "postgres_read_write" {
   }
 }
 
-# RustFS object store credentials, shared by the bundled RustFS deployment (configured through
-# the module's sensitive Helm values) and atelet, which reads them from this Secret.
-
-resource "random_password" "rustfs_access_key" {
-  for_each = local.instances
-
-  length  = 32
-  special = false
-}
-
-resource "random_password" "rustfs_secret_key" {
-  for_each = local.instances
-
-  length  = 40
-  special = false
-}
-
-resource "kubernetes_secret_v1" "rustfs_credentials" {
-  for_each = local.instances
-
-  metadata {
-    name      = "rustfs-credentials"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
-  }
-
-  data = {
-    AWS_ACCESS_KEY_ID     = random_password.rustfs_access_key[each.key].result
-    AWS_SECRET_ACCESS_KEY = random_password.rustfs_secret_key[each.key].result
-  }
-}
-
 # One-time PostgreSQL role and schema setup
 # https://github.com/ai-on-gke/substrate-gke/blob/main/tools/setup-gcp/cloud-sql.md#2-one-time-roles-and-schema-privileges
 
@@ -181,15 +150,15 @@ module "agent_substrate" {
   depends_on = [
     kubernetes_job_v1.postgres_setup,
     kubernetes_secret_v1.postgres_owner,
-    kubernetes_secret_v1.postgres_read_write,
-    kubernetes_secret_v1.rustfs_credentials
+    kubernetes_secret_v1.postgres_read_write
   ]
 
   for_each = local.instances
 
-  ingress_allowed_spiffe_ids = ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
-  namespace                  = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
-  rustfs_access_key          = random_password.rustfs_access_key[each.key].result
-  rustfs_secret_key          = random_password.rustfs_secret_key[each.key].result
-  substrate_postrender       = local.substrate_postrender
+  ingress_allowed_spiffe_ids                  = ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
+  namespace                                   = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  object_store_backend                        = "gcs"
+  object_store_snapshot_location              = local.global.object_store_snapshot_location
+  object_store_transfer_service_account_email = local.global.object_store_transfer_service_account_email
+  substrate_postrender                        = local.substrate_postrender
 }

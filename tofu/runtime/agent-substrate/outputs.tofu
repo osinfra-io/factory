@@ -18,6 +18,16 @@ output "database_name" {
   value       = google_sql_database.agent_substrate.name
 }
 
+output "object_store_snapshot_location" {
+  description = "Cluster-wide GCS snapshot URI for the substrate chart's ateApi.snapshotLocation"
+  value       = "gs://${module.agent_substrate_object_store.name}/"
+}
+
+output "object_store_transfer_service_account_email" {
+  description = "Google service account ate-api-server and atelet's objectstore-plugin sidecars impersonate through Workload Identity for snapshot transfers"
+  value       = google_service_account.agent_substrate_object_store.email
+}
+
 output "owner_user" {
   description = "Name of the PostgreSQL owner login; must be granted membership in the substrate_owner role before first use"
   value       = local.owner_user

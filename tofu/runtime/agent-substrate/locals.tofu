@@ -17,6 +17,8 @@ locals {
   # resolves to when the Helm release is named "substrate", which the module hardcodes.
   kubernetes_service_account = "ate-api-server"
 
+  object_store_bucket_name = "${local.project}-agent-substrate-snapshots"
+
   owner_user = "substrate_owner_user"
 
   # Every agent-substrate instance points at the single Cloud SQL primary.
