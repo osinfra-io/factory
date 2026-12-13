@@ -72,7 +72,7 @@ https://openbao.localhost/ui/
 
 Accept the local certificate warning and sign in through Google using the account matching `git config user.email`. Verify the diagnostic paths identify the signed-in user and forged identity headers are ignored. Do not retain personal identity output.
 
-For Backstage, run `kubectl --context=docker-desktop --namespace=backstage port-forward service/backstage-ingress 8443:8443` in a separate terminal and open `https://backstage.localhost:8443/`. Verify an internal authentik user can sign in and an external user is denied. Its local ingress is separate from the shared Istio gateway.
+For Backstage, open `https://backstage.localhost/`. Verify an internal authentik user can sign in and an external user is denied. The shared local gateway routes to the off-mesh Backstage workload.
 
 To test membership changes, use only a disposable local test identity. The fixture helper temporarily empties every configured sandbox application group; `restore` reapplies the configured memberships:
 

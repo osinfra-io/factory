@@ -1,6 +1,14 @@
 app:
   title: Factory Backstage
   baseUrl: ${BACKSTAGE_BASE_URL}
+  extensions:
+    - app/routes:
+        config:
+          redirects:
+            - from: /
+              to: /home
+    - theme:app/light: false
+    - theme:app/dark: false
   packages: all
 
 organization:
@@ -10,6 +18,8 @@ backend:
   baseUrl: ${BACKSTAGE_BASE_URL}
   listen:
     port: 7007
+  csp:
+    img-src: ["'self'", "data:", "https://avatars.githubusercontent.com"]
   cors:
     origin: ${BACKSTAGE_BASE_URL}
     methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
@@ -47,6 +57,7 @@ auth:
   providers:
     oidc:
       factory:
+        additionalScopes: [factory_identity, offline_access]
         metadataUrl: ${AUTH_OIDC_METADATA_URL}
         clientId: ${AUTH_OIDC_CLIENT_ID}
         clientSecret: ${AUTH_OIDC_CLIENT_SECRET}
@@ -79,6 +90,10 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Location]
   locations:
+    - type: file
+      target: ./catalog/entities.yaml
+      rules:
+        - allow: [Domain, System, Component, API]
     - type: url
       target: https://github.com/osinfra-io/backstage-github-repository-templates/blob/main/opentofu-child-module/template.yaml
       rules:

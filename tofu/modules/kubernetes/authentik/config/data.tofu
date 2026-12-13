@@ -42,7 +42,7 @@ data "authentik_property_mapping_provider_scope" "entitlements" {
 
 data "authentik_property_mapping_provider_scope" "offline_access" {
   lifecycle {
-    enabled = local.cli_oidc_enabled
+    enabled = local.offline_access_enabled
   }
 
   managed = "goauthentik.io/providers/oauth2/scope-offline_access"

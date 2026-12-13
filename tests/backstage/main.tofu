@@ -23,64 +23,31 @@ resource "kubernetes_config_map_v1" "authentik_ca" {
   }
 }
 
-resource "kubernetes_config_map_v1" "ingress" {
-  data = {
-    "default.conf" = local.nginx_config
-  }
-  metadata {
-    name      = "backstage-ingress-config"
-    namespace = "backstage"
-  }
-}
-
-resource "kubernetes_deployment_v1" "ingress" {
+resource "kubernetes_manifest" "backstage_route" {
   depends_on = [module.backstage]
 
-  metadata {
-    labels    = local.app_labels
-    name      = "backstage-ingress"
-    namespace = "backstage"
-  }
-  spec {
-    replicas = 1
-    selector {
-      match_labels = local.app_labels
+  manifest = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "HTTPRoute"
+    metadata = {
+      labels = {
+        local-gateway-stack-owner = "osinfra-local-gateway-stack"
+      }
+      name      = "backstage"
+      namespace = "backstage"
     }
-    template {
-      metadata {
-        labels = local.app_labels
-      }
-      spec {
-        container {
-          image = "nginx:1.29-alpine"
-          name  = "nginx"
-          port {
-            container_port = 8443
-          }
-          volume_mount {
-            mount_path = "/etc/nginx/conf.d"
-            name       = "config"
-            read_only  = true
-          }
-          volume_mount {
-            mount_path = "/tls"
-            name       = "tls"
-            read_only  = true
-          }
-        }
-        volume {
-          config_map {
-            name = kubernetes_config_map_v1.ingress.metadata[0].name
-          }
-          name = "config"
-        }
-        volume {
-          name = "tls"
-          secret {
-            secret_name = kubernetes_secret_v1.ingress.metadata[0].name
-          }
-        }
-      }
+    spec = {
+      hostnames = ["backstage.localhost"]
+      parentRefs = [{
+        name      = "gateway"
+        namespace = "istio-ingress"
+      }]
+      rules = [{
+        backendRefs = [{
+          name = "backstage"
+          port = 7007
+        }]
+      }]
     }
   }
 }
@@ -90,33 +57,6 @@ resource "kubernetes_secret_v1" "backstage" {
   metadata {
     name      = "backstage-env"
     namespace = "backstage"
-  }
-}
-
-resource "kubernetes_secret_v1" "ingress" {
-  data = {
-    "tls.crt" = var.local_certificate
-    "tls.key" = var.local_private_key
-  }
-  metadata {
-    name      = "backstage-ingress-tls"
-    namespace = "backstage"
-  }
-  type = "kubernetes.io/tls"
-}
-
-resource "kubernetes_service_v1" "ingress" {
-  metadata {
-    labels    = local.app_labels
-    name      = "backstage-ingress"
-    namespace = "backstage"
-  }
-  spec {
-    port {
-      port        = 8443
-      target_port = 8443
-    }
-    selector = local.app_labels
   }
 }
 

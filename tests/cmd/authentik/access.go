@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/osinfra-io/factory/tests/internal/local"
 )
@@ -241,6 +242,7 @@ func verifyAccess(work string) error {
 	}{
 		{map[string]any{"email": "member@osinfra.io", "hd": "osinfra.io", "verified_email": true}, "internal"},
 		{map[string]any{"email": "member@osinfra.io", "hd": "osinfra.io", "email_verified": true}, "internal"},
+		{map[string]any{"email": "Member@osinfra.io", "hd": "osinfra.io", "verified_email": true}, "internal"},
 		{map[string]any{"email": "member@osinfra.io", "verified_email": true}, "external"},
 		{map[string]any{"email": "member@example.com", "hd": "example.com", "verified_email": true}, "external"},
 		{map[string]any{"email": "member@example.com", "hd": "osinfra.io", "verified_email": true}, "external"},
@@ -252,8 +254,16 @@ func verifyAccess(work string) error {
 		if err != nil {
 			return err
 		}
-		if !result.Flag("successful") || len(mapped) != 2 || mapped.Str("username") != classification.info["email"] || mapped.Str("type") != classification.expectedType {
+		if !result.Flag("successful") || mapped.Str("username") != classification.info["email"] || mapped.Str("type") != classification.expectedType {
 			return local.Failf("Google user classification must require a verified matching Workspace domain")
+		}
+		if classification.expectedType == "internal" {
+			email := strings.ToLower(classification.info["email"].(string))
+			if len(mapped) != 4 || mapped.Str("email") != email || mapped.Obj("attributes").Str("osinfra_google_email") != email {
+				return local.Failf("Verified internal Google users must receive a normalized trusted email marker")
+			}
+		} else if len(mapped) != 2 {
+			return local.Failf("External Google users must not receive a trusted email marker")
 		}
 	}
 

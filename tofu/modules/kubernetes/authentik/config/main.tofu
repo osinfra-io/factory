@@ -285,6 +285,16 @@ resource "authentik_policy_expression" "google_authentication_sso" {
 # authentik Property Mapping Provider Scope
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/property_mapping_provider_scope
 
+resource "authentik_property_mapping_provider_scope" "backstage_identity" {
+  lifecycle {
+    enabled = local.backstage_oidc_enabled
+  }
+
+  expression = local.backstage_identity_mapping_expression
+  name       = "backstage-verified-google-identity"
+  scope_name = "factory_identity"
+}
+
 resource "authentik_property_mapping_provider_scope" "google_proxy" {
   lifecycle {
     enabled = local.application_groups_enabled
@@ -355,6 +365,8 @@ resource "authentik_provider_oauth2" "backstage" {
     data.authentik_property_mapping_provider_scope.openid.id,
     data.authentik_property_mapping_provider_scope.email.id,
     data.authentik_property_mapping_provider_scope.profile.id,
+    data.authentik_property_mapping_provider_scope.offline_access.id,
+    authentik_property_mapping_provider_scope.backstage_identity.id,
   ]
 
   signing_key = data.authentik_certificate_key_pair.signing.id

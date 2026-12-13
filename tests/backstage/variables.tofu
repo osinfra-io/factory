@@ -38,13 +38,7 @@ variable "github_app_webhook_secret" {
 }
 
 variable "local_certificate" {
-  description = "Local certificate trusted for authentik and used by the local ingress"
-  type        = string
-}
-
-variable "local_private_key" {
-  description = "Private key for the local ingress certificate"
-  sensitive   = true
+  description = "Local gateway certificate trusted for authentik"
   type        = string
 }
 

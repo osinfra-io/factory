@@ -12,6 +12,12 @@ mock_provider "authentik" {
       id            = 1
     }
   }
+
+  mock_resource "authentik_property_mapping_provider_scope" {
+    defaults = {
+      id = 13
+    }
+  }
 }
 
 run "backstage_oidc_provider" {
@@ -19,7 +25,7 @@ run "backstage_oidc_provider" {
 
   variables {
     authentik_url                       = "https://authentik.example.com"
-    backstage_base_url                  = "https://backstage.localhost:8443"
+    backstage_base_url                  = "https://backstage.localhost"
     google_oauth_client_id              = ""
     google_oauth_client_secret          = ""
     manage_default_authentication_stage = false
@@ -40,10 +46,14 @@ run "backstage_oidc_provider" {
     condition = (
       length(authentik_provider_oauth2.backstage.allowed_redirect_uris) == 1 &&
       authentik_provider_oauth2.backstage.allowed_redirect_uris[0].matching_mode == "strict" &&
-      authentik_provider_oauth2.backstage.allowed_redirect_uris[0].url == "https://backstage.localhost:8443/api/auth/oidc/handler/frame" &&
-      authentik_provider_oauth2.backstage.sub_mode == "user_uuid"
+      authentik_provider_oauth2.backstage.allowed_redirect_uris[0].url == "https://backstage.localhost/api/auth/oidc/handler/frame" &&
+      authentik_provider_oauth2.backstage.sub_mode == "user_uuid" &&
+      contains(authentik_provider_oauth2.backstage.grant_types, "refresh_token") &&
+      contains(authentik_provider_oauth2.backstage.property_mappings, data.authentik_property_mapping_provider_scope.offline_access.id) &&
+      authentik_property_mapping_provider_scope.backstage_identity.scope_name == "factory_identity" &&
+      contains(authentik_provider_oauth2.backstage.property_mappings, authentik_property_mapping_provider_scope.backstage_identity.id)
     )
-    error_message = "Backstage must use its exact callback and stable user subject."
+    error_message = "Backstage must use its exact callback, stable user subject, and offline refresh scope."
   }
 
   assert {

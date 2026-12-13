@@ -7,13 +7,18 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
-import { createBackendModule } from '@backstage/backend-plugin-api';
+import {
+  coreServices,
+  createBackendModule,
+} from '@backstage/backend-plugin-api';
 import { oidcAuthenticator } from '@backstage/plugin-auth-backend-module-oidc-provider';
 import {
   authProvidersExtensionPoint,
   createOAuthProviderFactory,
 } from '@backstage/plugin-auth-node';
-import { authentikUserRef } from './identity';
+import { githubOrgEntityProviderTransformsExtensionPoint } from '@backstage/plugin-catalog-backend-module-github-org';
+import { preferCatalogPicture, resolveAuthentikIdentity } from './identity';
+import { githubUserTransformer, refreshGithubOrgOnStartup } from './github';
 
 const authentikProvider = createBackendModule({
   pluginId: 'auth',
@@ -26,12 +31,42 @@ const authentikProvider = createBackendModule({
           providerId: 'oidc',
           factory: createOAuthProviderFactory({
             authenticator: oidcAuthenticator,
+            async profileTransform(result, ctx) {
+              const { profile } =
+                await oidcAuthenticator.defaultProfileTransform(result, ctx);
+              return { profile: preferCatalogPicture(profile) };
+            },
             async signInResolver(info, ctx) {
-              const userRef = authentikUserRef(info.result.fullProfile.userinfo.sub);
-              return ctx.issueToken({ claims: { sub: userRef, ent: [userRef] } });
+              return resolveAuthentikIdentity(
+                info.result.fullProfile.userinfo,
+                ctx,
+              );
             },
           }),
         });
+      },
+    });
+  },
+});
+
+const githubOrgModule = createBackendModule({
+  pluginId: 'catalog',
+  moduleId: 'factory-github-users',
+  register(reg) {
+    reg.registerInit({
+      deps: {
+        config: coreServices.rootConfig,
+        githubOrg: githubOrgEntityProviderTransformsExtensionPoint,
+        lifecycle: coreServices.lifecycle,
+        logger: coreServices.logger,
+        scheduler: coreServices.scheduler,
+      },
+      async init({ config, githubOrg, lifecycle, logger, scheduler }) {
+        githubOrg.setUserTransformer(githubUserTransformer);
+        const providerId = config.getString('catalog.providers.githubOrg.id');
+        lifecycle.addStartupHook(() =>
+          refreshGithubOrgOnStartup(scheduler, logger, providerId),
+        );
       },
     });
   },
@@ -66,6 +101,7 @@ backend.add(authentikProvider);
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github'));
 backend.add(import('@backstage/plugin-catalog-backend-module-github-org'));
+backend.add(githubOrgModule);
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
 );

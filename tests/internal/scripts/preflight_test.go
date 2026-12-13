@@ -403,11 +403,12 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 				"assert_docker_desktop_kind_cluster() { :; }\n"+
 					"assert_local_gateway_stack_owner() { :; }\n"+
 					"require_local_owned_namespace() { :; }\n"+
+					"wait_for_route_parent() { :; }\n"+
 					"kubectl() {\n"+
 					"  if [ \"$1 $2\" = 'get nodes' ]; then echo fixture-node; fi\n"+
 					"  if [ \"$1 $2\" = 'get service' ]; then echo 10.0.0.1; fi\n"+
 					"  if [ \"$1 $2\" = 'get deployment' ]; then echo deployment.apps/backstage; fi\n"+
-					"  if [ \"$1 $2\" = 'rollout restart' ]; then touch \"$RESTART_MARKER\"; fi\n"+
+					"  if [ \"$1 $2\" = 'rollout restart' ]; then [ -f \"$APPLY_MARKER\" ] || return 1; touch \"$RESTART_MARKER\"; fi\n"+
 					"}\n")
 			writeFile(t, filepath.Join(shared, "state.sh"),
 				"assert_default_workspace() { :; }\n"+
@@ -428,6 +429,7 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 					"  [ \"$TF_VAR_github_app_client_secret\" = \"$EXPECTED_SECRET\" ] && "+
 					"[ \"$TF_VAR_github_app_private_key\" = \"$EXPECTED_KEY\" ] && "+
 					"[ \"$TF_VAR_github_app_webhook_secret\" = \"$EXPECTED_WEBHOOK\" ] || exit 1\n"+
+					"  touch \"$APPLY_MARKER\"\n"+
 					"fi\n")
 			appSecret, appKeyFile, tfSecret, tfKey := "", "", "tf-secret", "tf-key"
 			appWebhook, tfWebhook := "", "tf-webhook"
@@ -454,6 +456,7 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 				"EXPECTED_WEBHOOK=" + expectedWebhook,
 				"TRACKED_RELEASE=" + strconv.FormatBool(scenario == "tracked"),
 				"RESTART_MARKER=" + restartMarker,
+				"APPLY_MARKER=" + filepath.Join(root, "apply"),
 			}, filepath.Join(fixture, "setup.sh"))
 			if run.code != 0 {
 				t.Fatalf("exit %d: %s", run.code, run.stderr)

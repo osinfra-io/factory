@@ -2,3 +2,14 @@ backend:
   listen:
     host: 0.0.0.0
     port: 7007
+
+catalog:
+  locations:
+    - type: file
+      target: ./packages/backend/catalog/entities.yaml
+      rules:
+        - allow: [Domain, System, Component, API]
+    - type: url
+      target: https://github.com/osinfra-io/backstage-github-repository-templates/blob/main/opentofu-child-module/template.yaml
+      rules:
+        - allow: [Template]

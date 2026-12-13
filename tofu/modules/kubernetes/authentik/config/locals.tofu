@@ -6,6 +6,22 @@ locals {
 
   backstage_client_secret_output = local.backstage_oidc_enabled ? authentik_provider_oauth2.backstage.client_secret : null
 
+  backstage_identity_mapping_expression = <<-EOT
+    from authentik.sources.oauth.models import UserOAuthSourceConnection
+    user = request.user
+    email = user.attributes.get("osinfra_google_email", "")
+    if (
+        user.is_active
+        and user.type == "internal"
+        and isinstance(email, str)
+        and email != ""
+        and email == user.email
+        and UserOAuthSourceConnection.objects.filter(user=user, source__slug="google").exists()
+    ):
+        return {"factory_verified_google_email": email}
+    return {}
+  EOT
+
   backstage_issuer_url = local.backstage_oidc_enabled ? "${local.authentik_base_url}/application/o/backstage/" : null
 
   backstage_oidc_enabled = var.backstage_base_url != null
@@ -418,7 +434,11 @@ locals {
         and email.rsplit("@", 1)[1].lower() == info.get("hd")
         and info.get("hd") in domains
     )
-    return {"username": email, "type": "internal" if internal else "external"}
+    result = {"username": email, "type": "internal" if internal else "external"}
+    if internal:
+        result["email"] = email.lower()
+        result["attributes"] = {"osinfra_google_email": email.lower()}
+    return result
   EOT
 
   google_oauth_enabled = nonsensitive(var.google_oauth_client_id != "" && var.google_oauth_client_secret != "")
@@ -494,6 +514,8 @@ locals {
   issuer_url = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/" : null
 
   jwks_uri = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/jwks/" : null
+
+  offline_access_enabled = local.backstage_oidc_enabled || local.cli_oidc_enabled
 
   openbao_client_id_output = local.openbao_oidc_enabled ? authentik_provider_oauth2.openbao.client_id : null
 
