@@ -10,6 +10,7 @@ module "backstage" {
   image_registry              = local.image_registry
   image_repository            = local.image_repository
   namespace                   = "backstage"
+  pod_annotations             = local.pod_annotations
   service_account_annotations = local.service_account_annotations
   service_annotations         = local.service_annotations
 }

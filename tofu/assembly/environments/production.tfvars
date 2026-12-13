@@ -63,7 +63,8 @@ dns_records = [
     type    = "CNAME"
   },
 ]
-environment = "production"
+environment                = "production"
+github_repository_owner_id = "104685378"
 
 gke_fleet_host = {
   location = "us-east1-b"

@@ -28,7 +28,8 @@ locals {
         repository = var.image_repository
         tag        = var.image_tag
       }
-      replicas = 1
+      podAnnotations = var.pod_annotations
+      replicas       = 1
       strategy = {
         type = "Recreate"
       }

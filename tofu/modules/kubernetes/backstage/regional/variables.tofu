@@ -79,6 +79,12 @@ variable "namespace" {
   type        = string
 }
 
+variable "pod_annotations" {
+  default     = {}
+  description = "Annotations for the Backstage pod template"
+  type        = map(string)
+}
+
 variable "service_account_annotations" {
   default     = {}
   description = "Annotations for the Backstage service account"

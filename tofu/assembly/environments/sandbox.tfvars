@@ -1,6 +1,8 @@
 billing_account_id = "01C550-A2C86B-B8F16B"
 environment        = "sandbox"
 
+github_repository_owner_id = "104685378"
+
 gke_fleet_host = {
   location = "us-east1-b"
   team     = "factory"

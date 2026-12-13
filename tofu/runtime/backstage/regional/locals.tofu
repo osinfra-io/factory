@@ -21,6 +21,10 @@ locals {
 
   istio_global = data.terraform_remote_state.istio_global.outputs
 
+  pod_annotations = {
+    "factory.osinfra.io/secret-checksum" = nonsensitive(sha256(jsonencode(local.secret_env)))
+  }
+
   secret_env = {
     AUTH_OIDC_CLIENT_ID                 = local.authentik_config.backstage_client_id
     AUTH_OIDC_CLIENT_SECRET             = local.authentik_config.backstage_client_secret
