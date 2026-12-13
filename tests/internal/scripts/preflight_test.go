@@ -1,7 +1,9 @@
 package scripts
 
 import (
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -391,7 +393,7 @@ func TestComponentStagesApplyInOrder(t *testing.T) {
 
 func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 	source := testsDir(t)
-	for _, scenario := range []string{"tfvars", "backstage", "precedence"} {
+	for _, scenario := range []string{"tfvars", "backstage", "precedence", "tracked"} {
 		t.Run(scenario, func(t *testing.T) {
 			root := t.TempDir()
 			fixture := filepath.Join(root, "tests", "backstage")
@@ -404,11 +406,14 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 					"kubectl() {\n"+
 					"  if [ \"$1 $2\" = 'get nodes' ]; then echo fixture-node; fi\n"+
 					"  if [ \"$1 $2\" = 'get service' ]; then echo 10.0.0.1; fi\n"+
+					"  if [ \"$1 $2\" = 'get deployment' ]; then echo deployment.apps/backstage; fi\n"+
+					"  if [ \"$1 $2\" = 'rollout restart' ]; then touch \"$RESTART_MARKER\"; fi\n"+
 					"}\n")
 			writeFile(t, filepath.Join(shared, "state.sh"),
 				"assert_default_workspace() { :; }\n"+
 					"assert_helm_state_or_absent() { :; }\n"+
-					"assert_state_or_absent() { :; }\n")
+					"assert_state_or_absent() { :; }\n"+
+					"state_has() { [ \"$TRACKED_RELEASE\" = true ]; }\n")
 			writeFile(t, filepath.Join(root, "tests", "authentik", ".work", "config", "terraform.tfstate"), "fixture")
 			writeFile(t, filepath.Join(root, "tests", "istio", ".work", "gateway-localhost.crt"), "certificate")
 			writeFile(t, filepath.Join(root, "tests", "istio", ".work", "gateway-localhost.key"), "key")
@@ -435,6 +440,7 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 			if scenario == "backstage" {
 				tfSecret, tfKey, tfWebhook = "", "", ""
 			}
+			restartMarker := filepath.Join(root, "restart")
 			run := runBash(t, []string{
 				pathEnv(root),
 				"BACKSTAGE_GITHUB_APP_CLIENT_SECRET=" + appSecret,
@@ -446,9 +452,15 @@ func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
 				"EXPECTED_SECRET=" + expectedSecret,
 				"EXPECTED_KEY=" + expectedKey,
 				"EXPECTED_WEBHOOK=" + expectedWebhook,
+				"TRACKED_RELEASE=" + strconv.FormatBool(scenario == "tracked"),
+				"RESTART_MARKER=" + restartMarker,
 			}, filepath.Join(fixture, "setup.sh"))
 			if run.code != 0 {
 				t.Fatalf("exit %d: %s", run.code, run.stderr)
+			}
+			_, err := os.Stat(restartMarker)
+			if (err == nil) != (scenario == "tracked") {
+				t.Errorf("restart marker error = %v, tracked = %v", err, scenario == "tracked")
 			}
 		})
 	}

@@ -58,7 +58,8 @@
     "pg": "^8.11.3"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.8"
+    "@backstage/cli": "^0.36.8",
+    "@backstage/config-loader": "^1.11.5"
   },
   "files": [
     "dist"

@@ -74,6 +74,13 @@ for node in ${nodes}; do
   docker exec -i "${node}" ctr --namespace k8s.io images import - <"${WORK_DIR}/backstage.tar"
 done
 
+if state_has backstage module.backstage.helm_release.backstage; then
+  existing_deployment="$(kubectl get deployment backstage --namespace=backstage --ignore-not-found --output=name)"
+  if [ -n "${existing_deployment}" ]; then
+    kubectl rollout restart deployment/backstage --namespace=backstage
+  fi
+fi
+
 tofu_stage backstage apply -auto-approve -input=false \
   -var-file="${FACTORY_ROOT}/tofu/foundation/teams/factory.tfvars"
 kubectl rollout status deployment/backstage --namespace=backstage --timeout=300s
