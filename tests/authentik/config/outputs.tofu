@@ -1,6 +1,22 @@
 # Output Values
 # https://opentofu.org/docs/language/values/outputs
 
+output "backstage_client_id" {
+  description = "Local Backstage OIDC client ID"
+  value       = module.authentik_config.backstage_client_id
+}
+
+output "backstage_client_secret" {
+  description = "Local Backstage OIDC client secret"
+  sensitive   = true
+  value       = module.authentik_config.backstage_client_secret
+}
+
+output "backstage_issuer_url" {
+  description = "Local Backstage OIDC issuer URL"
+  value       = module.authentik_config.backstage_issuer_url
+}
+
 output "authentication" {
   description = "Shared authentication configuration exercised by the local fixture"
   value = {

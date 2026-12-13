@@ -1,0 +1,57 @@
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: engineering-experience
+  description: Tools and services that help engineers work effectively.
+spec:
+  owner: group:default/factory
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: backstage
+  description: The Factory developer portal and software catalog.
+  tags:
+    - platform-engineering
+    - backstage
+spec:
+  domain: engineering-experience
+  owner: group:default/factory
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage
+  description: The Factory Backstage developer portal.
+  annotations:
+    backstage.io/source-location: url:https://github.com/osinfra-io/factory/tree/main/workloads/backstage
+    github.com/project-slug: osinfra-io/factory
+  links:
+    - url: https://github.com/osinfra-io/factory/tree/main/workloads/backstage
+      title: Source
+      icon: github
+  tags:
+    - platform-engineering
+    - backstage
+spec:
+  type: website
+  lifecycle: experimental
+  owner: group:default/factory
+  system: backstage
+  providesApis: [backstage-software-catalog-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: backstage-software-catalog-api
+  description: The Backstage software catalog REST API.
+  tags:
+    - platform-engineering
+    - backstage
+spec:
+  lifecycle: experimental
+  owner: group:default/factory
+  system: backstage
+  type: openapi
+  definition:
+    $text: https://github.com/backstage/backstage/blob/master/plugins/catalog-backend/src/schema/openapi.yaml

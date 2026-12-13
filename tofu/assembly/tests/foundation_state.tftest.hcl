@@ -180,11 +180,12 @@ run "ports_the_shared_vpc_for_the_factory_locations" {
       ])) == toset(["factory-us-east1-b"]) &&
       toset(keys(google_project_service_identity.multi_cluster)) == toset(["factory"]) &&
       output.team_dns["factory"].dns_name == "factory.sb.osinfra.io." &&
-      toset(keys(output.cloud_sql_instances)) == toset(["factory/agent-substrate", "factory/authentik"]) &&
+      toset(keys(output.cloud_sql_instances)) == toset(["factory/agent-substrate", "factory/authentik", "factory/backstage"]) &&
       google_compute_global_address.private_services["sandbox"].address == "172.16.0.0" &&
       google_compute_global_address.private_services["sandbox"].prefix_length == 16 &&
       google_service_networking_connection.private_services["sandbox"].reserved_peering_ranges == tolist([google_compute_global_address.private_services["sandbox"].name]) &&
-      toset(keys(google_artifact_registry_repository.docker_standard)) == toset(["factory"])
+      toset(keys(google_artifact_registry_repository.docker_standard)) == toset(["factory"]) &&
+      google_iam_workload_identity_pool_provider.github["sandbox"].attribute_condition == "assertion.repository_owner_id == \"104685378\""
     )
     error_message = "Factory's workload must plan DNS, six cluster networks, a fleet host, a registry and its declared Cloud SQL instances; the shared Private Service Access range must remain."
   }

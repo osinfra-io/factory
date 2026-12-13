@@ -68,7 +68,7 @@ repos:
         name: authentik expression policy tests
         entry: python3 -m unittest discover -s tofu/modules/kubernetes/authentik/tests -p 'test_*.py'
         language: system
-        files: ^tofu/modules/kubernetes/authentik/(config/locals\.tofu|tests/test_.*\.py)$
+        files: ^tofu/modules/kubernetes/authentik/(config/(locals|main)\.tofu|tests/test_.*\.py)$
         pass_filenames: false
 
       - id: go-tests

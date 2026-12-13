@@ -2,6 +2,10 @@ teams = {
   factory = {
     display_name = "Factory"
 
+    artifact_registry = {
+      github_repository_ids = ["1461875048"]
+    }
+
     authentik_groups = {
       agentgateway-admins = {
         description = "Access to the Factory agentgateway applications"
@@ -86,6 +90,15 @@ teams = {
       }
     }
 
+    backstage = {
+      github_apps = {
+        sandbox = {
+          client_id = "Iv23liBOD1rsLOf3tOr9"
+          id        = "6196100"
+        }
+      }
+    }
+
     google_basic_groups_env_memberships = {
       admin = {
         development = {
@@ -149,6 +162,12 @@ teams = {
         }
 
         authentik = {
+          database_version = "POSTGRES_16"
+          machine_tier     = "db-custom-1-3840"
+          regions          = ["us-east1"]
+        }
+
+        backstage = {
           database_version = "POSTGRES_16"
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
@@ -223,6 +242,10 @@ teams = {
         }
 
         namespaces = {
+          backstage = {
+            mesh_enabled = false
+          }
+
           factory-health = {
             mesh_enabled = true
 

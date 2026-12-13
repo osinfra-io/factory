@@ -1,3 +1,19 @@
+output "backstage_client_id" {
+  description = "OAuth2 client ID for Backstage"
+  value       = module.authentik_config.backstage_client_id
+}
+
+output "backstage_client_secret" {
+  description = "OAuth2 client secret for Backstage"
+  sensitive   = true
+  value       = module.authentik_config.backstage_client_secret
+}
+
+output "backstage_issuer_url" {
+  description = "Provider-specific authentik OIDC issuer URL for Backstage"
+  value       = module.authentik_config.backstage_issuer_url
+}
+
 output "flux_client_id" {
   description = "OAuth2 client ID for Flux"
   value       = module.authentik_config.flux_client_id

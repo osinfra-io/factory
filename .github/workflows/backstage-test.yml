@@ -1,0 +1,49 @@
+name: Backstage tests
+
+on:
+  pull_request:
+    paths:
+      - workloads/backstage/**
+      - .github/workflows/backstage-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: "Backstage: Test"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workloads/backstage
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+
+      - name: Install native build dependencies
+        run: |
+          sudo -A apt-get update
+          sudo -A apt-get install -y --no-install-recommends libsecret-1-dev libsqlite3-dev
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.13.0.cjs install --immutable
+
+      - name: Type-check and lint
+        run: |
+          node .yarn/releases/yarn-4.13.0.cjs tsc
+          node .yarn/releases/yarn-4.13.0.cjs lint:all
+
+      - name: Test
+        run: node .yarn/releases/yarn-4.13.0.cjs test --watchAll=false
+
+      - name: Build and check image
+        run: |
+          docker build --quiet --tag factory-backstage:test .
+          docker run --rm --entrypoint node factory-backstage:test -e "require.resolve('./packages/backend')"

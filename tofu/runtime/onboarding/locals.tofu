@@ -6,6 +6,7 @@ locals {
     authentik = {
       labels = { "istio.io/dataplane-mode" = "ambient" }
     }
+    backstage = {}
     factory-factory-health = {
       labels = { "istio.io/dataplane-mode" = "ambient" }
     }

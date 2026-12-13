@@ -21,6 +21,22 @@ output "authentication_stages" {
   value       = local.authentication_stages
 }
 
+output "backstage_client_id" {
+  description = "The OAuth2 client ID for Backstage, or null when its OIDC application is disabled"
+  value       = local.backstage_client_id_output
+}
+
+output "backstage_client_secret" {
+  description = "The sensitive OAuth2 client secret for Backstage, or null when its OIDC application is disabled"
+  sensitive   = true
+  value       = local.backstage_client_secret_output
+}
+
+output "backstage_issuer_url" {
+  description = "The provider-specific authentik OIDC issuer URL for Backstage, or null when its OIDC application is disabled"
+  value       = local.backstage_issuer_url
+}
+
 output "blueprint_apply_script" {
   description = "Path to the helper that synchronously applies an authentik blueprint"
   value       = "${path.module}/scripts/apply_blueprint.go"
@@ -81,16 +97,6 @@ output "flow" {
   value       = local.flow_output
 }
 
-output "google_authentication_user_write_stages" {
-  description = "Google-only stages updating existing source users without creating accounts"
-  value       = local.google_authentication_user_write_stages
-}
-
-output "google_oauth_source_enabled" {
-  description = "Whether the optional Google authentik source was created (true when both OAuth credential inputs are set)"
-  value       = local.google_oauth_enabled
-}
-
 output "flux_client_id" {
   description = "The OAuth2 client ID for the Flux Web UI, or null when its OIDC application is disabled"
   value       = local.flux_client_id_output
@@ -105,6 +111,16 @@ output "flux_client_secret" {
 output "flux_issuer_url" {
   description = "The provider-specific authentik OIDC issuer URL for Flux, or null when its OIDC application is disabled"
   value       = local.flux_issuer_url
+}
+
+output "google_authentication_user_write_stages" {
+  description = "Google-only stages updating existing source users without creating accounts"
+  value       = local.google_authentication_user_write_stages
+}
+
+output "google_oauth_source_enabled" {
+  description = "Whether the optional Google authentik source was created (true when both OAuth credential inputs are set)"
+  value       = local.google_oauth_enabled
 }
 
 output "issuer_url" {

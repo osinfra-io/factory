@@ -1,0 +1,42 @@
+name: Publish Backstage image
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options:
+          - sandbox
+          - development
+          - production
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish image
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.REGISTRY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.REGISTRY_PUBLISHER_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Build and publish
+        env:
+          REGISTRY: ${{ vars.BACKSTAGE_PUSH_REGISTRY }}
+        run: |
+          set -euo pipefail
+          test -n "$REGISTRY"
+          gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
+          docker build --tag "$REGISTRY/backstage:$GITHUB_SHA" workloads/backstage
+          docker push "$REGISTRY/backstage:$GITHUB_SHA"
+          image_digest="$(docker image inspect "$REGISTRY/backstage:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')"
+          echo "Backstage image digest: ${image_digest##*@}" >> "$GITHUB_STEP_SUMMARY"

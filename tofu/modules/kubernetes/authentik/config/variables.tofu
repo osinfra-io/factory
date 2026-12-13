@@ -66,6 +66,18 @@ variable "authorization_flow_slug" {
   type        = string
 }
 
+variable "backstage_base_url" {
+  default     = null
+  description = "HTTPS origin of the Backstage application, or null to disable its OIDC provider"
+  nullable    = true
+  type        = string
+
+  validation {
+    condition     = var.backstage_base_url == null ? true : can(regex("^https://[a-z0-9.-]+(:[0-9]+)?$", var.backstage_base_url))
+    error_message = "The backstage_base_url must be an HTTPS origin without a path or trailing slash."
+  }
+}
+
 variable "branding" {
   default     = null
   description = "Optional branded login configuration; null leaves authentik's existing brand and authentication flow unchanged"

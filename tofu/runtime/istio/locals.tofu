@@ -51,6 +51,8 @@ locals {
 
   authentik_hostname = "authentik.${local.environment_domain}"
 
+  backstage_hostname = "backstage.${local.team_hostname_output}"
+
   cloud_armor_allowed_hostname_regex = "^(?:[a-z0-9-]+\\.)*osinfra\\.io\\.?(?::[0-9]+)?$"
 
   cloud_armor_external_hostname_deny_expression = "!has(request.headers['host']) || !request.headers['host'].lower().matches(${jsonencode(local.cloud_armor_allowed_hostname_regex)})"
@@ -66,6 +68,12 @@ locals {
       hostname_regex = local.authentik_gateway_hostname_regex
       methods        = ["DELETE", "PATCH", "PUT"]
       path_prefix    = "/api/v3/"
+    },
+    {
+      hostname       = local.backstage_hostname
+      hostname_regex = ""
+      methods        = ["DELETE", "PATCH", "PUT"]
+      path_prefix    = "/api/"
     },
     {
       hostname       = ""

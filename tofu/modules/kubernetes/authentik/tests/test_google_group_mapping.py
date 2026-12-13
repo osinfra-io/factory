@@ -123,7 +123,19 @@ class GoogleIdentityMappingTest(unittest.TestCase):
                 result = self.mapping({
                     "email": "member@osinfra.io", "hd": "osinfra.io", verification: True,
                 })
-                self.assertEqual(result, {"username": "member@osinfra.io", "type": "internal"})
+                self.assertEqual(result, {
+                    "username": "member@osinfra.io",
+                    "type": "internal",
+                    "email": "member@osinfra.io",
+                    "attributes": {"osinfra_google_email": "member@osinfra.io"},
+                })
+
+    def test_internal_identity_marker_is_normalized_without_application_groups(self):
+        result = self.mapping({
+            "email": "MEMBER@osinfra.io", "hd": "osinfra.io", "email_verified": True,
+        })
+        self.assertEqual(result["email"], "member@osinfra.io")
+        self.assertEqual(result["attributes"]["osinfra_google_email"], result["email"])
 
     def test_other_or_unverified_accounts_remain_external(self):
         for info in [

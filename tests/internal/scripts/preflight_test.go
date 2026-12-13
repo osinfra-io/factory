@@ -1,7 +1,9 @@
 package scripts
 
 import (
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -42,7 +44,7 @@ case "$tool" in
 esac
 `
 
-var preflightComponents = []string{"onboarding", "cert-manager", "opa-gatekeeper", "istio", "factory-health", "authentik", "agentgateway", "agent-substrate", "kagent", "openbao", "flux", "floor"}
+var preflightComponents = []string{"onboarding", "cert-manager", "opa-gatekeeper", "istio", "factory-health", "authentik", "agentgateway", "backstage", "agent-substrate", "kagent", "openbao", "flux", "floor"}
 
 func TestOnlyEmptyClusterInitializesAndCleansFixtureWorkdirs(t *testing.T) {
 	source := filepath.Join(testsDir(t), "shared")
@@ -136,6 +138,9 @@ func TestPrerequisitesAreCheckedBeforePreflight(t *testing.T) {
 	scenarios := []struct{ name, expected string }{
 		{"oauth_id", "TF_VAR_google_oauth_client_id"},
 		{"oauth_secret", "TF_VAR_google_oauth_client_secret"},
+		{"backstage_app", "Sandbox Backstage GitHub App credentials"},
+		{"backstage_key", "private key file"},
+		{"tfvar_credentials", ""},
 		{"email", "git config user.email"},
 		{"github", "No GitHub token"},
 		{"branch", "Set FLOOR_CONFIG_REF"},
@@ -145,7 +150,7 @@ func TestPrerequisitesAreCheckedBeforePreflight(t *testing.T) {
 	}
 	stages := []string{
 		"shared/preflight.sh", "onboarding/setup.sh", "cert-manager/setup.sh", "opa-gatekeeper/setup.sh", "istio/setup.sh", "factory-health/setup.sh", "authentik/setup.sh",
-		"agentgateway/setup.sh", "istio/apply-auth.sh", "istio/apply-routes.sh",
+		"agentgateway/setup.sh", "istio/apply-auth.sh", "istio/apply-routes.sh", "backstage/setup.sh",
 		"agentgateway/verify.sh",
 		"agent-substrate/setup.sh", "kagent/setup.sh", "openbao/setup.sh",
 		"floor/setup.sh",
@@ -176,6 +181,16 @@ func TestPrerequisitesAreCheckedBeforePreflight(t *testing.T) {
 			if scenario.name == "override" {
 				ref = "custom-branch"
 			}
+			keyFile := filepath.Join(root, "key")
+			if scenario.name != "backstage_key" {
+				writeFile(t, keyFile, "fixture key")
+			}
+			appSecret, appKeyFile, tfSecret, tfKey := "secret", keyFile, "", ""
+			appWebhook, tfWebhook := value("backstage_app", "secret"), ""
+			if scenario.name == "tfvar_credentials" {
+				appSecret, appKeyFile, tfSecret, tfKey = "", "", "secret", "fixture key"
+				appWebhook, tfWebhook = "", "secret"
+			}
 			env := []string{
 				pathEnv(root),
 				"SCENARIO=" + scenario.name,
@@ -185,6 +200,12 @@ func TestPrerequisitesAreCheckedBeforePreflight(t *testing.T) {
 				"EXPECTED_REPO_ROOT=" + root,
 				"TF_VAR_google_oauth_client_id=" + value("oauth_id", "client"),
 				"TF_VAR_google_oauth_client_secret=" + value("oauth_secret", "secret"),
+				"BACKSTAGE_GITHUB_APP_CLIENT_SECRET=" + appSecret,
+				"BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE=" + appKeyFile,
+				"BACKSTAGE_GITHUB_APP_WEBHOOK_SECRET=" + appWebhook,
+				"TF_VAR_github_app_client_secret=" + tfSecret,
+				"TF_VAR_github_app_private_key=" + tfKey,
+				"TF_VAR_github_app_webhook_secret=" + tfWebhook,
 				"FLOOR_CONFIG_REPO=https://example.com/factory",
 				"FLOOR_CONFIG_REF=" + ref,
 			}
@@ -217,7 +238,7 @@ func TestPrerequisitesAreCheckedBeforePreflight(t *testing.T) {
 				}
 			}
 			order = []string{
-				"authentik/setup.sh ", "agentgateway/setup.sh ", "istio/apply-auth.sh ", "istio/apply-routes.sh ", "agentgateway/verify.sh ",
+				"authentik/setup.sh ", "agentgateway/setup.sh ", "istio/apply-auth.sh ", "istio/apply-routes.sh ", "backstage/setup.sh ", "agentgateway/verify.sh ",
 			}
 			for i := range order[:len(order)-1] {
 				if lineIndex(t, log, order[i]) >= lineIndex(t, log, order[i+1]) {
@@ -281,7 +302,7 @@ func TestOnboardingRejectsForeignOrUnreadableNamespaces(t *testing.T) {
 					"echo \"$2 $3\" >>\"$STAGE_LOG\"\n"+
 					"if [ \"$2 $3\" = \"workspace show\" ]; then echo default; fi\n"+
 					"if [ \"$2 $3\" = \"state list\" ] && [ \"$SCENARIO\" = tracked ]; then\n"+
-					"  for name in agentgateway authentik cert-manager factory-health gatekeeper-system istio-ingress istio-system openbao; do\n"+
+					"  for name in agentgateway authentik backstage cert-manager factory-health gatekeeper-system istio-ingress istio-system openbao; do\n"+
 					"    printf 'module.onboarding.kubernetes_namespace_v1.this[\"%s\"]\\n' \"$name\"\n"+
 					"  done\n"+
 					"fi\n")
@@ -365,6 +386,84 @@ func TestComponentStagesApplyInOrder(t *testing.T) {
 			}
 			if key != readFile(t, filepath.Join(fixture, ".work", "root.key")) {
 				t.Error("root key was regenerated on rerun")
+			}
+		})
+	}
+}
+
+func TestBackstageSetupAcceptsSandboxSecretExports(t *testing.T) {
+	source := testsDir(t)
+	for _, scenario := range []string{"tfvars", "backstage", "precedence", "tracked"} {
+		t.Run(scenario, func(t *testing.T) {
+			root := t.TempDir()
+			fixture := filepath.Join(root, "tests", "backstage")
+			shared := filepath.Join(root, "tests", "shared")
+			copyFile(t, filepath.Join(source, "backstage", "setup.sh"), filepath.Join(fixture, "setup.sh"))
+			writeFile(t, filepath.Join(shared, "cluster.sh"),
+				"assert_docker_desktop_kind_cluster() { :; }\n"+
+					"assert_local_gateway_stack_owner() { :; }\n"+
+					"require_local_owned_namespace() { :; }\n"+
+					"wait_for_route_parent() { :; }\n"+
+					"kubectl() {\n"+
+					"  if [ \"$1 $2\" = 'get nodes' ]; then echo fixture-node; fi\n"+
+					"  if [ \"$1 $2\" = 'get service' ]; then echo 10.0.0.1; fi\n"+
+					"  if [ \"$1 $2\" = 'get deployment' ]; then echo deployment.apps/backstage; fi\n"+
+					"  if [ \"$1 $2\" = 'rollout restart' ]; then [ -f \"$APPLY_MARKER\" ] || return 1; touch \"$RESTART_MARKER\"; fi\n"+
+					"}\n")
+			writeFile(t, filepath.Join(shared, "state.sh"),
+				"assert_default_workspace() { :; }\n"+
+					"assert_helm_state_or_absent() { :; }\n"+
+					"assert_state_or_absent() { :; }\n"+
+					"state_has() { [ \"$TRACKED_RELEASE\" = true ]; }\n")
+			writeFile(t, filepath.Join(root, "tests", "authentik", ".work", "config", "terraform.tfstate"), "fixture")
+			writeFile(t, filepath.Join(root, "tests", "istio", ".work", "gateway-localhost.crt"), "certificate")
+			writeFile(t, filepath.Join(root, "tests", "istio", ".work", "gateway-localhost.key"), "key")
+			keyFile := filepath.Join(root, "github-key")
+			writeFile(t, keyFile, "file-key")
+			writeExecutable(t, filepath.Join(root, "docker"),
+				"#!/usr/bin/env bash\nif [ \"$1\" = save ]; then : >\"$3\"; fi\n")
+			writeExecutable(t, filepath.Join(root, "tofu"),
+				"#!/usr/bin/env bash\n"+
+					"if [ \"$2\" = output ]; then echo fixture; fi\n"+
+					"if [ \"$2\" = apply ]; then\n"+
+					"  [ \"$TF_VAR_github_app_client_secret\" = \"$EXPECTED_SECRET\" ] && "+
+					"[ \"$TF_VAR_github_app_private_key\" = \"$EXPECTED_KEY\" ] && "+
+					"[ \"$TF_VAR_github_app_webhook_secret\" = \"$EXPECTED_WEBHOOK\" ] || exit 1\n"+
+					"  touch \"$APPLY_MARKER\"\n"+
+					"fi\n")
+			appSecret, appKeyFile, tfSecret, tfKey := "", "", "tf-secret", "tf-key"
+			appWebhook, tfWebhook := "", "tf-webhook"
+			expectedSecret, expectedKey, expectedWebhook := tfSecret, tfKey, tfWebhook
+			if scenario != "tfvars" {
+				appSecret, appKeyFile = "app-secret", keyFile
+				expectedSecret, expectedKey = "app-secret", "file-key"
+				appWebhook, expectedWebhook = "app-webhook", "app-webhook"
+			}
+			if scenario == "backstage" {
+				tfSecret, tfKey, tfWebhook = "", "", ""
+			}
+			restartMarker := filepath.Join(root, "restart")
+			run := runBash(t, []string{
+				pathEnv(root),
+				"BACKSTAGE_GITHUB_APP_CLIENT_SECRET=" + appSecret,
+				"BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE=" + appKeyFile,
+				"BACKSTAGE_GITHUB_APP_WEBHOOK_SECRET=" + appWebhook,
+				"TF_VAR_github_app_client_secret=" + tfSecret,
+				"TF_VAR_github_app_private_key=" + tfKey,
+				"TF_VAR_github_app_webhook_secret=" + tfWebhook,
+				"EXPECTED_SECRET=" + expectedSecret,
+				"EXPECTED_KEY=" + expectedKey,
+				"EXPECTED_WEBHOOK=" + expectedWebhook,
+				"TRACKED_RELEASE=" + strconv.FormatBool(scenario == "tracked"),
+				"RESTART_MARKER=" + restartMarker,
+				"APPLY_MARKER=" + filepath.Join(root, "apply"),
+			}, filepath.Join(fixture, "setup.sh"))
+			if run.code != 0 {
+				t.Fatalf("exit %d: %s", run.code, run.stderr)
+			}
+			_, err := os.Stat(restartMarker)
+			if (err == nil) != (scenario == "tracked") {
+				t.Errorf("restart marker error = %v, tracked = %v", err, scenario == "tracked")
 			}
 		})
 	}

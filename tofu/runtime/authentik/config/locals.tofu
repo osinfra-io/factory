@@ -14,6 +14,8 @@ locals {
 
   authentik_url = "https://${local.authentik_hostname}"
 
+  backstage_base_url = "https://backstage.${local.team_hostname}"
+
   brand_title = module.core_helpers.environment == "production" ? "osinfra.io" : "osinfra.io | ${title(module.core_helpers.environment)}"
 
   browser_group_policy_bindings = merge(
