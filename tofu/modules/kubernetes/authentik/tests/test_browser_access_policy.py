@@ -138,5 +138,28 @@ class BrowserAccessPolicyTest(unittest.TestCase):
         self.assertFalse(self.allows(["all"], "quoted"))
 
 
+class BackstageAccessPolicyTest(unittest.TestCase):
+    def test_only_active_internal_users_are_allowed(self):
+        source = (Path(__file__).parents[1] / "config/main.tofu").read_text()
+        block = re.search(
+            r'resource "authentik_policy_expression" "backstage_internal" \{(.*?)\n\}',
+            source, re.DOTALL,
+        )
+        self.assertIsNotNone(block)
+        expression = re.search(r'^\s*expression = (".*")$', block.group(1), re.MULTILINE)
+        self.assertIsNotNone(expression)
+        namespace = {}
+        exec("def evaluate(request):\n    " + json.loads(expression.group(1)), namespace)
+        for active, user_type, expected in [
+            (True, "internal", True),
+            (True, "external", False),
+            (False, "internal", False),
+            (False, "external", False),
+        ]:
+            with self.subTest(active=active, user_type=user_type):
+                request = SimpleNamespace(user=SimpleNamespace(is_active=active, type=user_type))
+                self.assertEqual(namespace["evaluate"](request), expected)
+
+
 if __name__ == "__main__":
     unittest.main()

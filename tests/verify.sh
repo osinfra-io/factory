@@ -19,7 +19,7 @@ run_stage() {
   fi
 }
 
-for component in cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao; do
+for component in cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao backstage; do
   run_stage "${component}" "${SCRIPT_DIR}/${component}/verify.sh"
 done
 

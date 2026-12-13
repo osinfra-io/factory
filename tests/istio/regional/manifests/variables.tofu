@@ -7,15 +7,15 @@ variable "teams" {
     workload_project = object({
       kubernetes_engine = object({
         namespaces = map(object({
-          route_auth_policies = map(object({
+          route_auth_policies = optional(map(object({
             public_paths    = list(string)
             required_groups = list(string)
-          }))
-          routes = map(object({
+          })), {})
+          routes = optional(map(object({
             path    = string
             port    = number
             service = string
-          }))
+          })), {})
         }))
       })
     })

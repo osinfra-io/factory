@@ -24,9 +24,10 @@ tofu_stage() {
 
 tofu_stage onboarding init -reconfigure -backend-config="path=${WORK_DIR}/onboarding.tfstate" -input=false
 assert_default_workspace onboarding
-for namespace in agentgateway authentik cert-manager factory-health gatekeeper-system istio-ingress istio-system openbao; do
+for namespace in agentgateway authentik backstage cert-manager factory-health gatekeeper-system istio-ingress istio-system openbao; do
   assert_state_or_absent onboarding "module.onboarding.kubernetes_namespace_v1.this[\"${namespace}\"]" \
     namespace "${namespace}" ""
 done
-tofu_stage onboarding apply -auto-approve -input=false
+tofu_stage onboarding apply -auto-approve -input=false \
+  -var-file="${SCRIPT_DIR}/../../tofu/foundation/teams/factory.tfvars"
 echo "Local platform namespaces are ready."

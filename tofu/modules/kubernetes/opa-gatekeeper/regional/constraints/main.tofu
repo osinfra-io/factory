@@ -23,6 +23,15 @@ resource "kubernetes_manifest" "block_ingress_constraint" {
           }
         ]
       }
+
+      parameters = {
+        allowedIngresses = [
+          {
+            name      = "backstage"
+            namespace = "backstage"
+          }
+        ]
+      }
     }
   }
 }

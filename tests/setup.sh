@@ -23,6 +23,17 @@ if [ -z "${TF_VAR_google_oauth_client_id:-}" ] || [ -z "${TF_VAR_google_oauth_cl
   exit 1
 fi
 
+if { [ -z "${BACKSTAGE_GITHUB_APP_CLIENT_SECRET:-}" ] && [ -z "${TF_VAR_github_app_client_secret:-}" ]; } ||
+  { [ -z "${BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE:-}" ] && [ -z "${TF_VAR_github_app_private_key:-}" ]; } ||
+  { [ -z "${BACKSTAGE_GITHUB_APP_WEBHOOK_SECRET:-}" ] && [ -z "${TF_VAR_github_app_webhook_secret:-}" ]; }; then
+  echo "Set the Sandbox Backstage GitHub App credentials; see tests/README.md." >&2
+  exit 1
+fi
+if [ -n "${BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE:-}" ] && [ ! -s "${BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE}" ]; then
+  echo "The Sandbox Backstage GitHub App private key file is missing or empty." >&2
+  exit 1
+fi
+
 if [ -z "$(git -C "${SCRIPT_DIR}/.." config user.email || true)" ]; then
   echo "Set git config user.email to the Google account used for local sign-in." >&2
   exit 1
@@ -56,6 +67,7 @@ fi
 "${SCRIPT_DIR}/agentgateway/setup.sh"
 "${SCRIPT_DIR}/istio/apply-auth.sh"
 "${SCRIPT_DIR}/istio/apply-routes.sh"
+"${SCRIPT_DIR}/backstage/setup.sh"
 "${SCRIPT_DIR}/agentgateway/verify.sh"
 "${SCRIPT_DIR}/agent-substrate/setup.sh"
 "${SCRIPT_DIR}/kagent/setup.sh"

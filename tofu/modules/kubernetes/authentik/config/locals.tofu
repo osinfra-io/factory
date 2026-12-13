@@ -2,6 +2,20 @@
 # https://opentofu.org/docs/language/values/locals
 
 locals {
+  backstage_client_id_output = local.backstage_oidc_enabled ? authentik_provider_oauth2.backstage.client_id : null
+
+  backstage_client_secret_output = local.backstage_oidc_enabled ? authentik_provider_oauth2.backstage.client_secret : null
+
+  backstage_issuer_url = local.backstage_oidc_enabled ? "${local.authentik_base_url}/application/o/backstage/" : null
+
+  backstage_oidc_enabled = var.backstage_base_url != null
+
+  backstage_redirect_uris = local.backstage_oidc_enabled ? [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "${var.backstage_base_url}/api/auth/oidc/handler/frame"
+  }] : []
+
   all_group_name = "all"
 
   application_group_attributes = {

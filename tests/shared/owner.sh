@@ -13,4 +13,4 @@ readonly OWNER_VALUE="osinfra-local-gateway-stack"
 
 # Components with a .work directory, in setup order.
 # shellcheck disable=SC2034
-readonly COMPONENTS="onboarding cert-manager opa-gatekeeper istio factory-health authentik agentgateway agent-substrate kagent openbao flux floor"
+readonly COMPONENTS="onboarding cert-manager opa-gatekeeper istio factory-health authentik agentgateway backstage agent-substrate kagent openbao flux floor"

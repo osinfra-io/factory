@@ -15,6 +15,9 @@ module "onboarding" {
         "istio.io/dataplane-mode" = "ambient"
       }
     }
+    backstage = {
+      labels = local.backstage_labels
+    }
     factory-health = {
       labels = {
         "istio.io/dataplane-mode" = "ambient"

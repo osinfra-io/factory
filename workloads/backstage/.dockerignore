@@ -1,0 +1,11 @@
+.git
+.yarn/cache
+.yarn/install-state.gz
+node_modules
+packages/*/node_modules
+packages/*/dist
+plugins
+*.local.yaml
+.env
+.env.*
+*-credentials.yaml

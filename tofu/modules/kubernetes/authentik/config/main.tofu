@@ -1,6 +1,18 @@
 # authentik Application
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/application
 
+resource "authentik_application" "backstage" {
+  lifecycle {
+    enabled = local.backstage_oidc_enabled
+  }
+
+  meta_launch_url    = var.backstage_base_url
+  name               = "Backstage"
+  policy_engine_mode = "all"
+  protocol_provider  = authentik_provider_oauth2.backstage.id
+  slug               = "backstage"
+}
+
 resource "authentik_application" "browser" {
   depends_on = [
     authentik_group.all,
@@ -222,6 +234,17 @@ resource "authentik_group" "browser" {
 # authentik Policy Binding
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/policy_binding
 
+resource "authentik_policy_binding" "backstage_internal" {
+  lifecycle {
+    enabled = local.backstage_oidc_enabled
+  }
+
+  failure_result = false
+  order          = 0
+  policy         = authentik_policy_expression.backstage_internal.id
+  target         = authentik_application.backstage.uuid
+}
+
 resource "authentik_policy_binding" "browser_access" {
   for_each = var.browser_group_policy_bindings
 
@@ -233,6 +256,15 @@ resource "authentik_policy_binding" "browser_access" {
 
 # authentik Expression Policy
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/policy_expression
+
+resource "authentik_policy_expression" "backstage_internal" {
+  lifecycle {
+    enabled = local.backstage_oidc_enabled
+  }
+
+  expression = "return request.user.is_active and request.user.type == 'internal'"
+  name       = "backstage-internal-users"
+}
 
 resource "authentik_policy_expression" "browser_access" {
   for_each = local.browser_access_policies
@@ -304,6 +336,30 @@ resource "authentik_property_mapping_source_oauth" "google_username" {
 
 # authentik OAuth2 Provider
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/provider_oauth2
+
+resource "authentik_provider_oauth2" "backstage" {
+  lifecycle {
+    enabled = local.backstage_oidc_enabled
+  }
+
+  allowed_redirect_uris = local.backstage_redirect_uris
+  authorization_flow    = data.authentik_flow.authorization.id
+  client_id             = "backstage"
+  client_type           = "confidential"
+  grant_types           = ["authorization_code", "refresh_token"]
+  invalidation_flow     = data.authentik_flow.invalidation.id
+  issuer_mode           = "per_provider"
+  name                  = "backstage"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_uuid"
+}
 
 # The Factory CLI signs users in with the OAuth2 authorization code flow with PKCE on a loopback redirect, so it holds no secret. Its access
 # tokens are accepted by the browser proxy providers listed in cli_oidc_browser_keys.

@@ -15,6 +15,8 @@ Set `TF_VAR_google_oauth_client_id` and `TF_VAR_google_oauth_client_secret`. The
 https://localhost/source/oauth/callback/google/
 ```
 
+Backstage local development uses the Sandbox GitHub App identifiers from the Factory team tfvars. Supply its client secret, private key, and webhook secret through `TF_VAR_github_app_client_secret`, `TF_VAR_github_app_private_key`, and `TF_VAR_github_app_webhook_secret`, or through `BACKSTAGE_GITHUB_APP_CLIENT_SECRET`, `BACKSTAGE_GITHUB_APP_PRIVATE_KEY_FILE`, and `BACKSTAGE_GITHUB_APP_WEBHOOK_SECRET`; the `BACKSTAGE_` values take precedence. Keep credentials outside the repository. GitHub scaffolder actions are disabled locally, but the shared credentials retain the Sandbox app's GitHub permissions. The app webhook points to Sandbox, not local development.
+
 The Floor fixture also requires `gh auth login` with access to `osinfra-io/factory-floor-fixture`. Flux reads the Factory branch selected by `FLOOR_CONFIG_REF` (the current checkout branch by default), so push that branch before setup.
 Flux uses public repository access by default. To configure a GitHub App, follow `tests/README.md` and keep the chosen app inputs set on subsequent setup runs. This does not replace the separate `gh` token used by the Floor fixture.
 
@@ -30,7 +32,7 @@ Preflight requires the current `docker-desktop` context and Docker Desktop Kind.
 
 Agent Substrate setup automatically enables its required certificate APIs and kubelet feature gates. This requires a dedicated single-node Docker Desktop cluster. The helper restarts the kubelet and updates the API-server manifest only when configuration changes are needed. It uses temporary files under host `.work` and node `/var/tmp` and does not create backups. If the update fails, reset Docker Desktop Kubernetes before retrying.
 
-Setup runs onboarding, cert-manager and istio-csr, OPA Gatekeeper, Istio, factory-health, authentik, agentgateway, gateway policy/routes, Agent Substrate, kagent, OpenBao, and Floor in dependency order. The disposable Istio root CA and encrypted istio-csr state live under `tests/cert-manager/.work/`. To iterate, rerun only the affected component's `setup.sh` (or the relevant `apply-auth.sh` / `apply-routes.sh`). Do not reset the cluster between ordinary edits.
+Setup runs onboarding, cert-manager and istio-csr, OPA Gatekeeper, Istio, factory-health, authentik, agentgateway, gateway policy/routes, Backstage, Agent Substrate, kagent, OpenBao, and Floor in dependency order. The disposable Istio root CA and encrypted istio-csr state live under `tests/cert-manager/.work/`. To iterate, rerun only the affected component's `setup.sh` (or the relevant `apply-auth.sh` / `apply-routes.sh`). Do not reset the cluster between ordinary edits.
 
 authentik setup uses `git config user.email` as the local test identity. It must match the Google account used for sign-in. The identity is added to every configured sandbox application group, including `factory: Authentik Admins`, a superuser group; use only the disposable local fixture.
 
@@ -69,6 +71,8 @@ https://openbao.localhost/ui/
 ```
 
 Accept the local certificate warning and sign in through Google using the account matching `git config user.email`. Verify the diagnostic paths identify the signed-in user and forged identity headers are ignored. Do not retain personal identity output.
+
+For Backstage, run `kubectl --context=docker-desktop --namespace=backstage port-forward service/backstage-ingress 8443:8443` in a separate terminal and open `https://backstage.localhost:8443/`. Verify an internal authentik user can sign in and an external user is denied. Its local ingress is separate from the shared Istio gateway.
 
 To test membership changes, use only a disposable local test identity. The fixture helper temporarily empties every configured sandbox application group; `restore` reapplies the configured memberships:
 

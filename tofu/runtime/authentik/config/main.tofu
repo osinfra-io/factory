@@ -5,6 +5,7 @@ module "authentik_config" {
   application_groups = local.application_groups
   authentik_url      = local.authentik_url
 
+  backstage_base_url = local.backstage_base_url
   branding = {
     domain     = local.authentik_hostname
     flow_title = local.flow_title

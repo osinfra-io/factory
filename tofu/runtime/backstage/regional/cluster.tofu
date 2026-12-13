@@ -1,0 +1,60 @@
+variable "bucket" {
+  description = "GCS bucket containing the environment's Runtime state"
+  type        = string
+}
+
+variable "runtime_enabled" {
+  default     = true
+  description = "Whether this stage's resources exist"
+  type        = bool
+}
+
+data "google_client_config" "this" {}
+
+data "terraform_remote_state" "cluster" {
+  backend = "gcs"
+  config = {
+    bucket = var.bucket
+    prefix = "runtime"
+  }
+  workspace = local.cluster_workspace
+
+  lifecycle {
+    precondition {
+      condition     = local.workspace_valid
+      error_message = "Use the primary zonal Runtime Backstage workspace."
+    }
+  }
+}
+
+locals {
+  cluster = values(data.terraform_remote_state.cluster.outputs.clusters)[0]
+
+  cluster_workspace = "${local.location}-runtime-${coalesce(module.core_helpers.environment, "unsupported")}"
+
+  helm_kubernetes = {
+    cluster_ca_certificate = local.kubernetes_cluster_ca_certificate
+    host                   = local.kubernetes_host
+    token                  = data.google_client_config.this.access_token
+  }
+
+  instances = var.runtime_enabled ? toset(["this"]) : toset([])
+
+  kubernetes_cluster_ca_certificate = base64decode(local.cluster.ca_certificate)
+
+  kubernetes_host = "https://${local.cluster.endpoint}"
+
+  location = "${coalesce(module.core_helpers.region, "unsupported")}-${coalesce(module.core_helpers.zone, "x")}"
+
+  workspace_valid = can(regex("^us-east1-b-runtime-backstage-(sandbox|development|production)$", terraform.workspace))
+}
+
+provider "helm" {
+  kubernetes = local.helm_kubernetes
+}
+
+provider "kubernetes" {
+  cluster_ca_certificate = local.kubernetes_cluster_ca_certificate
+  host                   = local.kubernetes_host
+  token                  = data.google_client_config.this.access_token
+}

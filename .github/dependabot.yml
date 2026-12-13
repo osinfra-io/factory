@@ -46,6 +46,7 @@ updates:
   - package-ecosystem: docker
     directories:
       - /floor/api
+      - /workloads/backstage
       - /workloads/factory-health
     cooldown:
       default-days: 7
@@ -57,7 +58,9 @@ updates:
           - "*"
 
   - package-ecosystem: npm
-    directory: /docusaurus
+    directories:
+      - /docusaurus
+      - /workloads/backstage
     cooldown:
       default-days: 7
     schedule:

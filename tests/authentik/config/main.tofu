@@ -9,6 +9,7 @@ module "authentik_config" {
   application_name       = "Development"
   application_slug       = "development-oidc"
   authentik_url          = "https://authentik.localhost"
+  backstage_base_url     = "https://backstage.localhost:8443"
   branding = {
     domain     = "authentik.localhost"
     flow_title = "Welcome to osinfra.io development!"

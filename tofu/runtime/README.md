@@ -1,5 +1,11 @@
 # Runtime
 
+## Backstage
+
+Backstage runs in the primary `us-east1-b` cluster outside the mesh, behind its own GKE HTTPS ingress. Its database is declared in the Factory team tfvars. Each environment needs its own GitHub App; local development reuses the Sandbox app. For discovery, grant organization Members read and repository Contents, Metadata, and Commit statuses read. For repository-creating templates, grant the additional permissions described in the [Backstage GitHub App guidance](https://backstage.io/docs/integrations/github/github-apps/#app-permissions); limit installations and permissions to the intended scope. Configure its JSON webhook to `https://<backstage-host>/api/events/http/github`, with the corresponding secret and push, repository, installation, organization, team, and membership events. authentik provides sign-in for internal users; admitted users have the example's allow-all Backstage permissions. TechDocs publishing is not configured.
+
+The `Publish Backstage image` workflow publishes the selected commit to the target environment's standard registry and reports its digest. Configure GitHub environment variables `REGISTRY_WORKLOAD_IDENTITY_PROVIDER`, `REGISTRY_PUBLISHER_SERVICE_ACCOUNT`, and `BACKSTAGE_PUSH_REGISTRY` from Assembly's `github_registry_publishers` and `artifact_registries` outputs. Set each environment's GitHub App ID and client ID in the Factory team tfvars. In Floor's bootstrap namespace, create the `floor-backstage-image` ConfigMap with `image_digest` equal to that `sha256:...` digest and the `floor-backstage-github-app` Secret with `github_app_client_secret`, `github_app_private_key`, and `github_app_webhook_secret`. Keep secrets out of Git. Apply the Sandbox Floor stages through the normal reviewed plan flow.
+
 Runtime is disposable. It is split into two stages per zone, each with its own Floor object
 and state:
 
