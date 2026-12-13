@@ -43,9 +43,9 @@
     "@playwright/test": "^1.32.3",
     "@types/jest": "^30.0.0",
     "jest": "^30.5.0",
-    "jsdom": "^27.1.0",
-    "node-gyp": "^10.0.0",
-    "prettier": "^2.3.2",
+    "jsdom": "^31.0.1",
+    "node-gyp": "^13.1.0",
+    "prettier": "^3.10.2",
     "typescript": "~5.9.0"
   },
   "resolutions": {
