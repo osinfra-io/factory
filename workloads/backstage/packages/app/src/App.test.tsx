@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { SignInPageProps } from '@backstage/core-plugin-api';
 import { OAuth2 } from '@backstage/core-app-api';
+import manifest from '../public/manifest.json';
 import App from './App';
 
 let mockSuccessfulSignIn = false;
@@ -116,7 +117,12 @@ describe('App', () => {
     expect(document.body).toHaveStyle('background-color: rgb(30, 30, 30)');
   });
 
-  it('opens Home after sign-in from the root URL', async () => {
+  it('opens Home after sign-in from the installed app start URL', async () => {
+    const startUrl = new URL(
+      manifest.start_url,
+      'http://localhost/manifest.json',
+    );
+    window.history.replaceState(null, '', startUrl.pathname);
     mockSuccessfulSignIn = true;
     render(App.createRoot());
     fireEvent.click(await screen.findByText('Complete sign-in'));
