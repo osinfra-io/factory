@@ -248,9 +248,17 @@ if [ -n "${FLOOR_ADDITIONAL_NAMESPACES:-}" ]; then
       echo "floor-api exposed ${name} without approving it"
     done <<<"${names}"
 
-    if kubectl auth can-i get secrets --namespace="${namespace}" \
+    # floor-api now reads plan Secrets directly (get_plan/get_apply_activity),
+    # so a scoped "get" is expected here; only the unscoped "list" verb,
+    # which would let it enumerate every Secret instead of fetching one it
+    # already knows the name of, must stay denied.
+    kubectl auth can-i get secrets --namespace="${namespace}" \
+      --as=system:serviceaccount:floor-system:floor-api --quiet ||
+      fail "floor-api must have scoped access to Secrets in ${namespace}"
+
+    if kubectl auth can-i list secrets --namespace="${namespace}" \
       --as=system:serviceaccount:floor-system:floor-api --quiet; then
-      fail "floor-api must not have access to Secrets in ${namespace}"
+      fail "floor-api must not be able to list Secrets in ${namespace}"
     fi
   done < <(printf '%s' "${FLOOR_ADDITIONAL_NAMESPACES}" |
     jq --raw-input --raw-output 'split(",")[] | gsub("^\\s+|\\s+$"; "") | select(length > 0)')

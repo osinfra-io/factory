@@ -27,6 +27,7 @@ import (
 
 	"github.com/osinfra-io/factory/floor/api/internal/floor"
 	"github.com/osinfra-io/factory/floor/api/internal/githubapi"
+	"github.com/osinfra-io/factory/floor/api/internal/planreader"
 	"github.com/osinfra-io/factory/floor/api/internal/sandbox"
 	"github.com/osinfra-io/factory/floor/api/internal/server"
 )
@@ -131,6 +132,7 @@ func run() error {
 	fl := floor.NewClient(k, namespace, additionalNamespaces...)
 	// PR repointing belongs only to the configured fixture repository.
 	sb := sandbox.NewManager(floor.NewClient(k, namespace), gh, k, namespace, gitRepository)
+	pr := planreader.New(fl, clientset)
 	recorder := broadcaster.NewRecorder(s, corev1.EventSource{Component: "floor-api"})
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -139,7 +141,7 @@ func run() error {
 	go sb.Run(ctx, sandboxInterval)
 
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", server.Handler(server.New(fl, sb, recorder, approverGroup)))
+	mux.Handle("/mcp", server.Handler(server.New(fl, sb, pr, recorder, approverGroup)))
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 
 	httpServer := &http.Server{Addr: listenAddress, Handler: mux, ReadHeaderTimeout: 10 * time.Second}

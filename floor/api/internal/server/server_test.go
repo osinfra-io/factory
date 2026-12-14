@@ -1,6 +1,8 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"io"
 	"net/http"
@@ -10,15 +12,20 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	k8sfake "k8s.io/client-go/kubernetes/fake"
+	clienttesting "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/osinfra-io/factory/floor/api/internal/floor"
 	"github.com/osinfra-io/factory/floor/api/internal/githubapi"
+	"github.com/osinfra-io/factory/floor/api/internal/planreader"
 	"github.com/osinfra-io/factory/floor/api/internal/sandbox"
 )
 
@@ -52,7 +59,8 @@ func newTerraform(name, path, pending string) *unstructured.Unstructured {
 				"namespace": testNamespace,
 			},
 			"spec": map[string]any{
-				"path": path,
+				"path":      path,
+				"workspace": "main",
 				"sourceRef": map[string]any{
 					"name": testGitRepository,
 				},
@@ -100,10 +108,11 @@ func newGitHubServer(t *testing.T) *httptest.Server {
 }
 
 type harness struct {
-	t        *testing.T
-	k        client.Client
-	session  *mcp.ClientSession
-	recorder *record.FakeRecorder
+	t         *testing.T
+	k         client.Client
+	clientset *k8sfake.Clientset
+	session   *mcp.ClientSession
+	recorder  *record.FakeRecorder
 }
 
 // newHarness wires the MCP server over a fake cluster and connects an
@@ -129,8 +138,10 @@ func newHarness(t *testing.T, identity Identity, additionalNamespaces ...string)
 
 	sb := sandbox.NewManager(floor.NewClient(k, testNamespace), gh, k, testNamespace, testGitRepository)
 	recorder := record.NewFakeRecorder(10)
+	clientset := k8sfake.NewSimpleClientset()
+	pr := planreader.New(fl, clientset)
 
-	server := New(fl, sb, recorder, testApproverGroup)
+	server := New(fl, sb, pr, recorder, testApproverGroup)
 
 	clientTransport, serverTransport := mcp.NewInMemoryTransports()
 
@@ -148,7 +159,7 @@ func newHarness(t *testing.T, identity Identity, additionalNamespaces ...string)
 
 	t.Cleanup(func() { _ = session.Close() })
 
-	return &harness{t: t, k: k, session: session, recorder: recorder}
+	return &harness{t: t, k: k, clientset: clientset, session: session, recorder: recorder}
 }
 
 func (h *harness) call(name string, arguments any) *mcp.CallToolResult {
@@ -360,6 +371,112 @@ func TestPendingApprovalsOnlyListsPendingPlans(t *testing.T) {
 
 	if strings.Contains(text, "regional-sandbox") {
 		t.Errorf("pending_approvals lists regional-sandbox, which has no pending plan: %s", text)
+	}
+}
+
+func TestGetPlanReturnsSanitizedChanges(t *testing.T) {
+	h := newHarness(t, Identity{User: "brett"})
+
+	obj := &unstructured.Unstructured{}
+	obj.SetGroupVersionKind(floor.TerraformGVK)
+
+	if err := h.k.Get(context.Background(), client.ObjectKey{Namespace: testNamespace, Name: "main-sandbox"}, obj); err != nil {
+		t.Fatalf("getting the fake Terraform object: %v", err)
+	}
+
+	body := `{"resource_changes":[{"address":"a.b","change":{"actions":["create"],
+		"after":{"name":"n","password":"secret"},"after_sensitive":{"password":true}}}]}`
+
+	var buf bytes.Buffer
+
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write([]byte(body)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	secret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "tfplan-main-main-sandbox.json",
+			Namespace:   testNamespace,
+			Annotations: map[string]string{"savedPlan": testPlanID},
+			OwnerReferences: []metav1.OwnerReference{
+				{Kind: "Terraform", UID: obj.GetUID()},
+			},
+		},
+		Data: map[string][]byte{"tfplan": buf.Bytes()},
+	}
+
+	if _, err := h.clientset.CoreV1().Secrets(testNamespace).Create(context.Background(), secret, metav1.CreateOptions{}); err != nil {
+		t.Fatalf("creating the fake plan secret: %v", err)
+	}
+
+	text := resultText(t, h.call("get_plan", map[string]any{"name": "main-sandbox"}))
+
+	if !strings.Contains(text, `"Address":"a.b"`) || !strings.Contains(text, `"(sensitive)"`) {
+		t.Fatalf("get_plan did not return the sanitized change: %s", text)
+	}
+
+	if strings.Contains(text, "secret") {
+		t.Fatalf("get_plan leaked the sensitive value: %s", text)
+	}
+}
+
+func TestGetPlanFailsWithoutAPendingPlan(t *testing.T) {
+	h := newHarness(t, Identity{User: "brett"})
+
+	result := h.call("get_plan", map[string]any{"name": "regional-sandbox"})
+	if !result.IsError {
+		t.Fatal("get_plan succeeded for a workspace without a pending plan")
+	}
+}
+
+func TestGetApplyActivityParsesRunnerLogs(t *testing.T) {
+	h := newHarness(t, Identity{User: "brett"})
+
+	log := `main-sandbox.random_id.this: Creating...
+main-sandbox.random_id.this: Creation complete after 0s [id=1]
+`
+	h.clientset.PrependReactor("get", "pods", func(action clienttesting.Action) (bool, runtime.Object, error) {
+		if action.GetSubresource() != "log" {
+			return false, nil, nil
+		}
+
+		return true, &runtime.Unknown{Raw: []byte(log)}, nil
+	})
+
+	text := resultText(t, h.call("get_apply_activity", map[string]any{"name": "main-sandbox"}))
+
+	if !strings.Contains(text, `"Address":"main-sandbox.random_id.this"`) || !strings.Contains(text, `"Done":true`) {
+		t.Fatalf("get_apply_activity did not report the finished step: %s", text)
+	}
+}
+
+func TestGetRunnerTokenExpiry(t *testing.T) {
+	h := newHarness(t, Identity{User: "brett"})
+
+	managedAt := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	secret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "floor-bootstrap-auth",
+			Namespace: testNamespace,
+			ManagedFields: []metav1.ManagedFieldsEntry{
+				{Manager: "environment-bootstrap", Time: &metav1.Time{Time: managedAt}},
+			},
+		},
+	}
+
+	if _, err := h.clientset.CoreV1().Secrets(testNamespace).Create(context.Background(), secret, metav1.CreateOptions{}); err != nil {
+		t.Fatalf("creating the fake token secret: %v", err)
+	}
+
+	text := resultText(t, h.call("get_runner_token_expiry", map[string]any{"namespace": testNamespace}))
+
+	if !strings.Contains(text, "2024-01-01T01:00:00Z") {
+		t.Fatalf("get_runner_token_expiry did not return the expected expiry: %s", text)
 	}
 }
 

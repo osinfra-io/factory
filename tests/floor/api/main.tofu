@@ -35,6 +35,24 @@ resource "kubernetes_cluster_role_v1" "floor_api" {
     resources  = ["gitrepositories"]
     verbs      = ["get", "list", "patch", "watch"]
   }
+
+  # RBAC can't scope "get secrets" to a tfplan-*/floor-bootstrap-auth name
+  # prefix (no wildcard resourceNames), so planreader enforces the safety
+  # boundary in application code: it only returns a plan Secret whose
+  # savedPlan annotation and owner reference match the requested Terraform
+  # object, and only reads the floor-bootstrap-auth Secret for token expiry.
+  rule {
+    api_groups = [""]
+    resources  = ["secrets"]
+    verbs      = ["get"]
+  }
+
+  # Apply activity is read from the ephemeral tf-runner pod's logs.
+  rule {
+    api_groups = [""]
+    resources  = ["pods/log"]
+    verbs      = ["get"]
+  }
 }
 
 # Kubernetes Deployment

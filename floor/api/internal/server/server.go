@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/tools/record"
 
 	"github.com/osinfra-io/factory/floor/api/internal/floor"
+	"github.com/osinfra-io/factory/floor/api/internal/planreader"
 	"github.com/osinfra-io/factory/floor/api/internal/sandbox"
 )
 
@@ -41,6 +42,11 @@ type rejectInput struct {
 	Reason string `json:"reason" jsonschema:"why the pending plan was rejected"`
 }
 
+// namespaceInput identifies a floor namespace.
+type namespaceInput struct {
+	Namespace string `json:"namespace" jsonschema:"Kubernetes namespace to read, e.g. bootstrap-sandbox"`
+}
+
 // approveOutput reports the outcome of an approval. Applied is always
 // false: tofu-controller applies asynchronously after the approval.
 type approveOutput struct {
@@ -63,18 +69,34 @@ type workspacesOutput struct {
 	Workspaces []floor.Workspace `json:"workspaces"`
 }
 
+// planOutput is the result of get_plan.
+type planOutput struct {
+	Plan planreader.Plan `json:"plan"`
+}
+
+// activityOutput is the result of get_apply_activity.
+type activityOutput struct {
+	Activity planreader.Activity `json:"activity"`
+}
+
+// tokenExpiryOutput is the result of get_runner_token_expiry.
+type tokenExpiryOutput struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 // tools holds everything the MCP tool handlers need.
 type tools struct {
 	approverGroup string
 	floor         *floor.Client
+	planreader    *planreader.Reader
 	recorder      record.EventRecorder
 	sandbox       *sandbox.Manager
 }
 
 // New returns an MCP server exposing the floor tools. Mutating tools
 // require membership of approverGroup.
-func New(fl *floor.Client, sb *sandbox.Manager, recorder record.EventRecorder, approverGroup string) *mcp.Server {
-	t := &tools{approverGroup: approverGroup, floor: fl, recorder: recorder, sandbox: sb}
+func New(fl *floor.Client, sb *sandbox.Manager, pr *planreader.Reader, recorder record.EventRecorder, approverGroup string) *mcp.Server {
+	t := &tools{approverGroup: approverGroup, floor: fl, planreader: pr, recorder: recorder, sandbox: sb}
 	destructive := true
 
 	server := mcp.NewServer(&mcp.Implementation{
@@ -100,6 +122,24 @@ func New(fl *floor.Client, sb *sandbox.Manager, recorder record.EventRecorder, a
 		Description: "List the Terraform workspaces whose plans are waiting for an approval.",
 		Annotations: &mcp.ToolAnnotations{Title: "Pending approvals", ReadOnlyHint: true},
 	}, t.pendingApprovals)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "get_plan",
+		Description: "Read a workspace's pending plan: its id, revision, SHA-256 and sanitized resource and output changes (sensitive and not-yet-known values are masked, not shown).",
+		Annotations: &mcp.ToolAnnotations{Title: "Get plan", ReadOnlyHint: true},
+	}, t.getPlan)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "get_apply_activity",
+		Description: "Read what a workspace's running apply has reported so far, one step per resource.",
+		Annotations: &mcp.ToolAnnotations{Title: "Get apply activity", ReadOnlyHint: true},
+	}, t.getApplyActivity)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "get_runner_token_expiry",
+		Description: "Read when a namespace's runner Google access token expires.",
+		Annotations: &mcp.ToolAnnotations{Title: "Get runner token expiry", ReadOnlyHint: true},
+	}, t.getRunnerTokenExpiry)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "approve",
@@ -233,6 +273,45 @@ func (t *tools) pendingApprovals(ctx context.Context, _ *mcp.CallToolRequest, _ 
 	}
 
 	return nil, workspacesOutput{Workspaces: pending}, nil
+}
+
+func (t *tools) getPlan(ctx context.Context, _ *mcp.CallToolRequest, in nameInput) (*mcp.CallToolResult, planOutput, error) {
+	if _, err := t.reader(ctx); err != nil {
+		return nil, planOutput{}, err
+	}
+
+	p, err := t.planreader.ReadPlan(ctx, in.Name)
+	if err != nil {
+		return nil, planOutput{}, err
+	}
+
+	return nil, planOutput{Plan: p}, nil
+}
+
+func (t *tools) getApplyActivity(ctx context.Context, _ *mcp.CallToolRequest, in nameInput) (*mcp.CallToolResult, activityOutput, error) {
+	if _, err := t.reader(ctx); err != nil {
+		return nil, activityOutput{}, err
+	}
+
+	act, err := t.planreader.ApplyActivity(ctx, in.Name)
+	if err != nil {
+		return nil, activityOutput{}, err
+	}
+
+	return nil, activityOutput{Activity: act}, nil
+}
+
+func (t *tools) getRunnerTokenExpiry(ctx context.Context, _ *mcp.CallToolRequest, in namespaceInput) (*mcp.CallToolResult, tokenExpiryOutput, error) {
+	if _, err := t.reader(ctx); err != nil {
+		return nil, tokenExpiryOutput{}, err
+	}
+
+	expiry, err := t.planreader.TokenExpiry(ctx, in.Namespace)
+	if err != nil {
+		return nil, tokenExpiryOutput{}, err
+	}
+
+	return nil, tokenExpiryOutput{ExpiresAt: expiry}, nil
 }
 
 func (t *tools) approve(ctx context.Context, _ *mcp.CallToolRequest, in approveInput) (*mcp.CallToolResult, approveOutput, error) {
