@@ -2,7 +2,7 @@
 
 **[GitHub Actions](https://github.com/osinfra-io/${{values.destination}}/actions):**
 
-[![Go Tests](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/test.yml/badge.svg)](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/test.yml) [![Dependabot](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/dependabot.yml/badge.svg)](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/dependabot.yml)
+[![Go Tests](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/test.yml/badge.svg)](https://github.com/osinfra-io/${{values.destination}}/actions/workflows/test.yml)
 
 ## Repository Description
 
