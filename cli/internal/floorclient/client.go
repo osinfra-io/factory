@@ -17,6 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/osinfra-io/factory/cli/internal/config"
+	"github.com/osinfra-io/factory/cli/internal/plan"
 )
 
 // Workspace mirrors the flattened Terraform object Floor exposes.
@@ -306,6 +307,41 @@ func (c *Client) Reject(ctx context.Context, name, reason string) (string, error
 	err := c.call(ctx, "reject", map[string]any{"name": name, "reason": reason}, &out)
 
 	return out.Message, err
+}
+
+// GetPlan returns the sanitized, reviewed content of name's pending plan.
+func (c *Client) GetPlan(ctx context.Context, name string) (plan.Plan, error) {
+	var out struct {
+		Plan plan.Plan `json:"plan"`
+	}
+
+	err := c.call(ctx, "get_plan", map[string]any{"name": name}, &out)
+
+	return out.Plan, err
+}
+
+// GetApplyActivity returns the resource steps reported so far by a running
+// apply of name.
+func (c *Client) GetApplyActivity(ctx context.Context, name string) (plan.Activity, error) {
+	var out struct {
+		Activity plan.Activity `json:"activity"`
+	}
+
+	err := c.call(ctx, "get_apply_activity", map[string]any{"name": name}, &out)
+
+	return out.Activity, err
+}
+
+// GetRunnerTokenExpiry returns when the runner's Google access token in
+// namespace expires.
+func (c *Client) GetRunnerTokenExpiry(ctx context.Context, namespace string) (time.Time, error) {
+	var out struct {
+		ExpiresAt time.Time `json:"expiresAt"`
+	}
+
+	err := c.call(ctx, "get_runner_token_expiry", map[string]any{"namespace": namespace}, &out)
+
+	return out.ExpiresAt, err
 }
 
 func (c *Client) call(ctx context.Context, tool string, args map[string]any, out any) error {

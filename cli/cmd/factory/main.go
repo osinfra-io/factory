@@ -183,8 +183,9 @@ type backend struct {
 
 // TokenExpiry tells when the runner's Google token in namespace expires.
 func (b backend) TokenExpiry(ctx context.Context, namespace string) (time.Time, error) {
-	if b.reader == nil {
-		return time.Time{}, tui.ErrPlanUnavailable
+	expiry, err := b.GetRunnerTokenExpiry(ctx, namespace)
+	if err == nil || b.reader == nil {
+		return expiry, err
 	}
 
 	return b.reader.TokenExpiry(ctx, namespace)
@@ -223,19 +224,27 @@ func (b backend) CommitDiff(ctx context.Context, from, to, path, file string) ([
 
 // ApplyActivity reads what the runner applying name has reported.
 func (b backend) ApplyActivity(ctx context.Context, namespace, name string) (plan.Activity, error) {
-	if b.reader == nil {
-		return plan.Activity{}, tui.ErrPlanUnavailable
+	act, err := b.GetApplyActivity(ctx, floorRef(namespace, name))
+	if err == nil || b.reader == nil {
+		return act, err
 	}
 
 	return b.reader.ApplyActivity(ctx, namespace, name)
 }
 
 func (b backend) ReadPlan(ctx context.Context, namespace, name string) (plan.Plan, error) {
-	if b.reader == nil {
-		return plan.Plan{}, tui.ErrPlanUnavailable
+	p, err := b.GetPlan(ctx, floorRef(namespace, name))
+	if err == nil || b.reader == nil {
+		return p, err
 	}
 
 	return b.reader.Read(ctx, namespace, name)
+}
+
+// floorRef qualifies name with namespace in the form Floor's tools accept,
+// regardless of whether namespace is Floor's default namespace.
+func floorRef(namespace, name string) string {
+	return namespace + "/" + name
 }
 
 // describe summarises where an environment's Floor and cluster are.

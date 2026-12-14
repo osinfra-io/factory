@@ -35,7 +35,7 @@ Environments live in `~/.config/factory/config.json` (override with `--config`).
 }
 ```
 
-`username` and `passwordFile` use an authentik app password, which is read-only unless the user is in the approver group. `kubeContext` is where plan contents are read, with your own kubeconfig, exactly as `bootstrap/review.sh` does; Floor never has access to Secrets. Environments without a `kubeContext` can list workspaces but cannot approve.
+`username` and `passwordFile` use an authentik app password, which is read-only unless the user is in the approver group. Floor itself serves plan contents, apply activity, and runner token expiry, sanitizing sensitive and unknown values the same way `bootstrap/review.sh` does. `kubeContext` is only a fallback: when set, it reads the same content with your own kubeconfig if Floor is unavailable, exactly as before. Environments without a `kubeContext` can still review and approve plans through Floor.
 
 ## Signing in with Google
 
@@ -54,4 +54,4 @@ Environments without `username` sign in through authentik, where you choose Goog
 }
 ```
 
-The issuer is the `cli_issuer_url` output of the authentik config module, enabled by `cli_oidc_browser_keys`. The outpost only accepts tokens issued to Floor's own proxy provider, so after login the CLI exchanges its token for one (authentik JWT federation); `exchangeClientId` comes from the `cli_exchange_client_ids` output. Your Google account must be in the approver group to approve. Plan review for remote environments is a planned follow-up.
+The issuer is the `cli_issuer_url` output of the authentik config module, enabled by `cli_oidc_browser_keys`. The outpost only accepts tokens issued to Floor's own proxy provider, so after login the CLI exchanges its token for one (authentik JWT federation); `exchangeClientId` comes from the `cli_exchange_client_ids` output. Your Google account must be in the approver group to approve.

@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/osinfra-io/factory/cli/internal/config"
+	"github.com/osinfra-io/factory/cli/internal/plan"
 )
 
 var errTest = errors.New("boom")
@@ -50,6 +52,32 @@ func fakeFloor(t *testing.T) *Client {
 				Workspace Workspace `json:"workspace"`
 			}{}, errTest
 		})
+	mcp.AddTool(srv, &mcp.Tool{Name: "get_plan", Description: "get_plan"},
+		func(_ context.Context, _ *mcp.CallToolRequest, in nameIn) (*mcp.CallToolResult, struct {
+			Plan plan.Plan `json:"plan"`
+		}, error) {
+			return nil, struct {
+				Plan plan.Plan `json:"plan"`
+			}{Plan: plan.Plan{ID: "plan-" + in.Name}}, nil
+		})
+	mcp.AddTool(srv, &mcp.Tool{Name: "get_apply_activity", Description: "get_apply_activity"},
+		func(_ context.Context, _ *mcp.CallToolRequest, in nameIn) (*mcp.CallToolResult, struct {
+			Activity plan.Activity `json:"activity"`
+		}, error) {
+			return nil, struct {
+				Activity plan.Activity `json:"activity"`
+			}{Activity: plan.Activity{Steps: []plan.Step{{Address: in.Name, Verb: "creating"}}}}, nil
+		})
+	mcp.AddTool(srv, &mcp.Tool{Name: "get_runner_token_expiry", Description: "get_runner_token_expiry"},
+		func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+			Namespace string `json:"namespace"`
+		}) (*mcp.CallToolResult, struct {
+			ExpiresAt time.Time `json:"expiresAt"`
+		}, error) {
+			return nil, struct {
+				ExpiresAt time.Time `json:"expiresAt"`
+			}{ExpiresAt: time.Date(2024, 1, 1, 1, 0, 0, 0, time.UTC)}, nil
+		})
 
 	ts := httptest.NewServer(mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, nil))
 	t.Cleanup(ts.Close)
@@ -79,6 +107,25 @@ func TestListAndReject(t *testing.T) {
 func TestToolErrorSurfaces(t *testing.T) {
 	if _, err := fakeFloor(t).GetWorkspace(context.Background(), "x"); err == nil {
 		t.Fatal("expected tool error")
+	}
+}
+
+func TestGetPlanActivityAndTokenExpiry(t *testing.T) {
+	c := fakeFloor(t)
+
+	p, err := c.GetPlan(context.Background(), "ns/name")
+	if err != nil || p.ID != "plan-ns/name" {
+		t.Fatalf("plan = %+v, %v", p, err)
+	}
+
+	act, err := c.GetApplyActivity(context.Background(), "ns/name")
+	if err != nil || len(act.Steps) != 1 || act.Steps[0].Address != "ns/name" {
+		t.Fatalf("activity = %+v, %v", act, err)
+	}
+
+	expiry, err := c.GetRunnerTokenExpiry(context.Background(), "ns")
+	if err != nil || !expiry.Equal(time.Date(2024, 1, 1, 1, 0, 0, 0, time.UTC)) {
+		t.Fatalf("expiry = %v, %v", expiry, err)
 	}
 }
 
