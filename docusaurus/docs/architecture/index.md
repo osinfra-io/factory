@@ -12,7 +12,7 @@ have distinct responsibilities:
 | --- | --- |
 | Foundation | Establishes environment and team folders and publishes metadata for downstream configuration. |
 | Assembly | Provisions cloud projects and shared infrastructure, including networking, DNS, registry, and regional resources. |
-| Runtime | Creates GKE clusters for configured team locations using Assembly network outputs. |
+| Runtime | Creates GKE clusters for configured team locations using Assembly network outputs, then deploys the cluster workload platform: mesh, policy, identity, secrets, and example workloads. |
 
 **Floor** is the execution and orchestration environment across these layers. It
 is not a fourth infrastructure layer. The current local Floor runs on Docker
@@ -26,7 +26,8 @@ workspaces.
 - `tofu/foundation/` creates configured team folders under an existing
   environment folder and publishes Foundation outputs.
 - `tofu/assembly/` contains the main and regional infrastructure roots.
-- `tofu/runtime/` creates GKE clusters from regional Assembly outputs.
+- `tofu/runtime/` creates GKE clusters from regional Assembly outputs and
+  deploys the cluster workload platform described in [Runtime](./runtime.md).
 - `tofu/modules/` contains reusable Google Cloud and Kubernetes modules.
 - `workloads/` contains deployable workload source and container build files.
 - `floor/` contains the local Floor API and Flux configuration.
@@ -37,11 +38,11 @@ workspaces.
 
 ## Current implementation boundary
 
-Sandbox has bootstrap, Foundation, and Assembly configuration. Runtime
-configuration exists for the Sandbox `us-east1-b` and `us-east4-a` workspaces.
-Development and Production also have bootstrap, Foundation, and Assembly
-configuration, but no Runtime Floor workspaces are checked in for them. The
-Runtime root does not yet install cluster services or workload routes.
+Sandbox has bootstrap, Foundation, Assembly, and Runtime configuration for
+the `us-east1-b` and `us-east4-a` workspaces, including the cluster and
+workload stages described in [Runtime](./runtime.md). Development and
+Production also have bootstrap, Foundation, and Assembly configuration, but
+no Runtime Floor workspaces are checked in for them.
 
 These are repository configuration facts, not claims about which cloud plans
 have been approved or applied. The docs describe the code and configured
