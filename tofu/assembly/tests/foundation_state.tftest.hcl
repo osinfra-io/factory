@@ -195,7 +195,8 @@ run "rejects_an_environment_that_differs_from_the_workspace" {
   command = plan
 
   variables {
-    environment = "production"
+    environment    = "production"
+    gke_fleet_host = null
   }
 
   expect_failures = [data.terraform_remote_state.foundation]
@@ -205,7 +206,8 @@ run "rejects_an_unknown_environment" {
   command = plan
 
   variables {
-    environment = "staging"
+    environment    = "staging"
+    gke_fleet_host = null
   }
 
   expect_failures = [var.environment]
@@ -241,6 +243,7 @@ run "ports_opt_in_corpus_services" {
           cloud_sql = {
             authentik = {
               database_version = "POSTGRES_16"
+              environments     = ["sandbox"]
               machine_tier     = "db-custom-1-3840"
               regions          = ["us-east1"]
             }
@@ -249,7 +252,8 @@ run "ports_opt_in_corpus_services" {
             dns_writers = ["group:dns-writers@example.com"]
             locations = {
               us-east1-b = {
-                subnet = var.teams["factory"].workload_project.kubernetes_engine.locations["us-east1-b"].subnet
+                environments = ["sandbox"]
+                subnet       = var.teams["factory"].workload_project.kubernetes_engine.locations["us-east1-b"].subnet
               }
             }
           }
@@ -265,6 +269,7 @@ run "ports_opt_in_corpus_services" {
             registry_pullers = ["group:member-node-pullers@example.com"]
             locations = {
               us-east1-b = {
+                environments = ["sandbox"]
                 subnet = {
                   ip_cidr_range          = "10.90.0.0/20"
                   master_ipv4_cidr_block = "10.90.16.0/28"
@@ -337,6 +342,7 @@ run "rejects_a_cluster_with_an_invalid_subnet" {
           kubernetes_engine = {
             locations = {
               us-east1-b = {
+                environments = ["sandbox"]
                 subnet = merge(var.teams["factory"].workload_project.kubernetes_engine.locations["us-east1-b"].subnet, {
                   pod_ip_cidr_range = "2001:db8::/64"
                 })

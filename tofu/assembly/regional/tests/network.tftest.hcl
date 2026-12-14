@@ -7,20 +7,22 @@ mock_provider "terraform" {
       outputs = {
         cloud_sql_instances = {
           "factory/authentik" = {
-            database_version = "POSTGRES_16"
-            instance_name    = "authentik"
-            machine_tier     = "db-custom-1-3840"
-            project_id       = "factory-workloads-sb"
-            regions          = ["us-east1"]
-            team             = "factory"
+            database_version    = "POSTGRES_16"
+            deletion_protection = true
+            instance_name       = "authentik"
+            machine_tier        = "db-custom-1-3840"
+            project_id          = "factory-workloads-sb"
+            regions             = ["us-east1"]
+            team                = "factory"
           }
           "factory/other-region" = {
-            database_version = "POSTGRES_16"
-            instance_name    = "other-region"
-            machine_tier     = "db-custom-1-3840"
-            project_id       = "factory-workloads-sb"
-            regions          = ["us-east4"]
-            team             = "factory"
+            database_version    = "POSTGRES_16"
+            deletion_protection = false
+            instance_name       = "other-region"
+            machine_tier        = "db-custom-1-3840"
+            project_id          = "factory-workloads-sb"
+            regions             = ["us-east4"]
+            team                = "factory"
           }
         }
         private_dns = {

@@ -157,18 +157,21 @@ teams = {
       cloud_sql = {
         agent-substrate = {
           database_version = "POSTGRES_16"
+          environments     = ["sandbox"]
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
         }
 
         authentik = {
           database_version = "POSTGRES_16"
+          environments     = ["sandbox"]
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
         }
 
         backstage = {
           database_version = "POSTGRES_16"
+          environments     = ["sandbox"]
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
         }
@@ -192,6 +195,7 @@ teams = {
 
         locations = {
           us-east1-b = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.0.0/20"
               master_ipv4_cidr_block = "10.63.192.0/28"
@@ -200,6 +204,7 @@ teams = {
             }
           }
           us-east1-c = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.16.0/20"
               master_ipv4_cidr_block = "10.63.192.16/28"
@@ -208,6 +213,7 @@ teams = {
             }
           }
           us-east1-d = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.32.0/20"
               master_ipv4_cidr_block = "10.63.192.32/28"
@@ -216,6 +222,7 @@ teams = {
             }
           }
           us-east4-a = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.48.0/20"
               master_ipv4_cidr_block = "10.63.192.48/28"
@@ -224,6 +231,7 @@ teams = {
             }
           }
           us-east4-b = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.64.0/20"
               master_ipv4_cidr_block = "10.63.192.64/28"
@@ -232,6 +240,7 @@ teams = {
             }
           }
           us-east4-c = {
+            environments = ["sandbox"]
             subnet = {
               ip_cidr_range          = "10.60.80.0/20"
               master_ipv4_cidr_block = "10.63.192.80/28"

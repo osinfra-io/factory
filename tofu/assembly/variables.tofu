@@ -72,9 +72,9 @@ variable "gke_fleet_host" {
   })
 
   validation {
-    condition = var.gke_fleet_host == null || can(var.teams[var.gke_fleet_host.team].workload_project.kubernetes_engine.locations[var.gke_fleet_host.location].subnet)
+    condition = var.gke_fleet_host == null || try(contains(var.teams[var.gke_fleet_host.team].workload_project.kubernetes_engine.locations[var.gke_fleet_host.location].environments, var.environment), false)
 
-    error_message = "The GKE fleet host must be a cluster location requested by the selected team."
+    error_message = "The GKE fleet host must be a cluster location enabled by the selected team in this environment."
   }
 }
 
@@ -155,15 +155,18 @@ variable "teams" {
     }))
     workload_project = optional(object({
       cloud_sql = optional(map(object({
-        database_version = string
-        machine_tier     = string
-        regions          = set(string)
+        database_version    = string
+        deletion_protection = optional(bool, true)
+        environments        = set(string)
+        machine_tier        = string
+        regions             = set(string)
       })), {})
       kubernetes_engine = optional(object({
         dns_subdomain    = optional(string)
         dns_writers      = optional(set(string), [])
         registry_pullers = optional(set(string), [])
         locations = map(object({
+          environments = set(string)
           subnet = object({
             ip_cidr_range          = string
             master_ipv4_cidr_block = string
@@ -180,10 +183,11 @@ variable "teams" {
       for config in values(var.teams) : [
         for location, cluster in try(config.workload_project.kubernetes_engine.locations, {}) :
         can(regex("^(us-east1|us-east4)-[a-f]$", location)) &&
+        length(cluster.environments) > 0 && length(setsubtract(cluster.environments, ["sandbox", "development", "production"])) == 0 &&
         try(alltrue([for cidr in cluster.subnet : can(cidrnetmask(cidr))]), false)
       ]
     ]))
-    error_message = "Every requested GKE location must be a us-east1 or us-east4 zone with valid IPv4 subnet CIDRs."
+    error_message = "Every requested GKE location must be a us-east1 or us-east4 zone with valid IPv4 subnet CIDRs and at least one supported environment: sandbox, development, or production."
   }
 
   validation {
@@ -191,10 +195,11 @@ variable "teams" {
       for config in values(var.teams) : [
         for name, instance in try(config.workload_project.cloud_sql, {}) :
         can(regex("^[a-z]([a-z0-9-]{0,46}[a-z0-9])?$", name)) &&
+        length(instance.environments) > 0 && length(setsubtract(instance.environments, ["sandbox", "development", "production"])) == 0 &&
         length(instance.regions) > 0 && length(setsubtract(instance.regions, ["us-east1", "us-east4"])) == 0
       ]
     ]))
-    error_message = "Cloud SQL instances need lowercase names (up to 48 characters) and at least one supported region: us-east1 or us-east4."
+    error_message = "Cloud SQL instances need lowercase names (up to 48 characters), at least one supported region (us-east1 or us-east4), and at least one supported environment (sandbox, development, or production)."
   }
 
   validation {
