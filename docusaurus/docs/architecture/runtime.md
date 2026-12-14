@@ -19,8 +19,19 @@ The checked-in Sandbox Floor configuration declares cluster workspaces for
 - Istio, multicluster connectivity, and workload routing manifests.
 - OPA Gatekeeper, its constraint templates, and constraints.
 - agentgateway, authentik, OpenBao, and the factory-health workload.
+- Backstage, the internal developer portal.
 
 These stages use separate workspaces and state. Regional clusters depend on
 Assembly, and the Floor configuration declares dependencies between service
 stages. Plans require review and approval before applying; the configuration
 alone does not indicate whether a stage has been applied.
+
+## Backstage
+
+Backstage runs in the primary `us-east1-b` cluster outside the service mesh,
+behind its own GKE HTTPS ingress. `tofu/runtime/backstage` provisions its
+Cloud SQL database and user, a Cloud SQL Auth Proxy service account bound
+through workload identity, and generated database and session passwords.
+Each environment needs its own GitHub App for discovery and repository
+webhooks; authentik provides sign-in for internal users. TechDocs publishing
+is not configured.

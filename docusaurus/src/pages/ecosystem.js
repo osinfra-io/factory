@@ -72,6 +72,14 @@ const categories = [
         href: 'https://kagent.dev',
         cncf: true,
       },
+      {
+        name: 'Backstage',
+        logo: '/img/backstage.svg',
+        description:
+          'Internal developer portal for the Runtime, with authentik sign-in.',
+        href: 'https://backstage.io',
+        cncf: true,
+      },
     ],
   },
   {
