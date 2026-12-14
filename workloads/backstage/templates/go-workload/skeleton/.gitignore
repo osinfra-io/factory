@@ -1,0 +1,15 @@
+# .gitignore
+# https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# Build output
+/main
+/${{values.component_id}}
+
+# Other files
+*.log
+*.bak
+*.swp
+*.tmp
+*.gz
+*.tgz
+*.tar
