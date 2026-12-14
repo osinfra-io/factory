@@ -1162,6 +1162,55 @@ spec:
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
+  name: podcertificate-controller-us-east1-b-sandbox
+  namespace: bootstrap-sandbox
+spec:
+  backendConfig:
+    customConfiguration: |
+      backend "gcs" {}
+  backendConfigsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      keys:
+        - bucket
+    - kind: ConfigMap
+      name: runtime-sandbox-backend
+  dependsOn:
+    - name: istio-us-east1-b-sandbox
+  destroyResourcesOnDeletion: false
+  disableDriftDetection: true
+  interval: 10m
+  path: ./tofu/runtime/podcertificate-controller/regional
+  planOnly: false
+  runnerPodTemplate:
+    spec:
+      envFrom:
+        - secretRef:
+            name: floor-bootstrap-auth
+        - secretRef:
+            name: floor-foundation-state-env
+  serviceAccountName: tf-bootstrap
+  sourceRef:
+    kind: GitRepository
+    name: foundation-source
+  storeReadablePlan: json
+  varsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      varsKeys:
+        - bucket
+    - kind: ConfigMap
+      name: floor-podcertificate-controller-setup-image
+      varsKeys:
+        - image_digest
+    - kind: ConfigMap
+      name: runtime-sandbox-switch
+      optional: true
+  workspace: us-east1-b-runtime-podcertificate-controller-sandbox
+---
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
   name: agent-substrate-us-east1-b-sandbox
   namespace: bootstrap-sandbox
 spec:
@@ -1178,6 +1227,7 @@ spec:
   dependsOn:
     - name: istio-us-east1-b-sandbox
     - name: agent-substrate-global-sandbox
+    - name: podcertificate-controller-us-east1-b-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
@@ -1200,6 +1250,10 @@ spec:
       name: foundation-bootstrap-backend
       varsKeys:
         - bucket
+    - kind: ConfigMap
+      name: floor-podcertificate-controller-setup-image
+      varsKeys:
+        - image_digest
     - kind: ConfigMap
       name: runtime-sandbox-switch
       optional: true

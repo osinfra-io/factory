@@ -9,6 +9,129 @@ resource "kubernetes_namespace_v1" "agent_substrate" {
   }
 }
 
+# RBAC for the one-time identity setup Job
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/service_account_v1
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_v1
+# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_binding_v1
+
+resource "kubernetes_service_account_v1" "identity_setup" {
+  for_each = local.instances
+
+  metadata {
+    name      = "agent-substrate-identity-setup"
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+}
+
+resource "kubernetes_role_v1" "identity_setup" {
+  for_each = local.instances
+
+  metadata {
+    name      = "agent-substrate-identity-setup"
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+
+  rule {
+    api_groups = [""]
+    resources  = ["secrets", "configmaps"]
+    verbs      = ["get", "create"]
+  }
+}
+
+resource "kubernetes_role_binding_v1" "identity_setup" {
+  for_each = local.instances
+
+  metadata {
+    name      = "agent-substrate-identity-setup"
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "Role"
+    name      = kubernetes_role_v1.identity_setup[each.key].metadata[0].name
+  }
+
+  subject {
+    kind      = "ServiceAccount"
+    name      = kubernetes_service_account_v1.identity_setup[each.key].metadata[0].name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+}
+
+# One-time identity setup
+
+resource "kubernetes_config_map_v1" "identity_setup" {
+  for_each = local.instances
+
+  metadata {
+    name      = "${local.identity_setup_job_name}-script"
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+
+  data = {
+    "identity-setup.sh" = file("${path.module}/identity-setup.sh")
+  }
+}
+
+# Creates the actor identity JWT/CA pools, the egress CA pool, the actor-id-ca-certs Secret, and
+# the ate-api-authentication ConfigMap the substrate chart reads from ate-system, using the
+# kubectl-ate plugin; no Helm chart creates them. Runs after the namespace, and ahead of the
+# substrate Helm releases below, but does not depend on the podcertificate-controller Runtime
+# stage's own Job: that stage only creates the controller-namespace CA pools the signer
+# controller itself reads, which this Job does not touch.
+# https://github.com/osinfra-io/factory/issues/37
+
+resource "kubernetes_job_v1" "identity_setup" {
+  for_each = local.instances
+
+  metadata {
+    name      = local.identity_setup_job_full_name
+    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  }
+
+  spec {
+    backoff_limit = 2
+
+    template {
+      metadata {
+        name = local.identity_setup_job_full_name
+      }
+
+      spec {
+        container {
+          name    = "agent-substrate-identity-setup"
+          image   = "${local.image_registry}/${local.image_repository}@${var.image_digest}"
+          command = ["bash", "/scripts/identity-setup.sh"]
+
+          volume_mount {
+            name       = "script"
+            mount_path = "/scripts"
+            read_only  = true
+          }
+        }
+
+        restart_policy       = "Never"
+        service_account_name = kubernetes_service_account_v1.identity_setup[each.key].metadata[0].name
+
+        volume {
+          name = "script"
+
+          config_map {
+            name = kubernetes_config_map_v1.identity_setup[each.key].metadata[0].name
+          }
+        }
+      }
+    }
+  }
+
+  wait_for_completion = true
+
+  timeouts {
+    create = "5m"
+  }
+}
+
 # PostgreSQL connection secrets
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/secret_v1
 
@@ -148,6 +271,7 @@ module "agent_substrate" {
   source = "../../../modules/kubernetes/agent-substrate/regional"
 
   depends_on = [
+    kubernetes_job_v1.identity_setup,
     kubernetes_job_v1.postgres_setup,
     kubernetes_secret_v1.postgres_owner,
     kubernetes_secret_v1.postgres_read_write

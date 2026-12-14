@@ -3,6 +3,23 @@ locals {
 
   global = data.terraform_remote_state.global.outputs
 
+  identity_setup_job_name = "agent-substrate-identity-setup"
+
+  # Hashed for the same reason as postgres_setup_job_full_name below: a changed script or image
+  # digest must force the Job to rerun rather than being silently skipped on later applies.
+  identity_setup_job_full_name = "${local.identity_setup_job_name}-${local.identity_setup_job_suffix}"
+
+  identity_setup_job_suffix = substr(sha256(jsonencode({
+    image_digest = var.image_digest
+    script       = filesha256("${path.module}/identity-setup.sh")
+  })), 0, 10)
+
+  image_parts = split("/", local.cluster.artifact_registry)
+
+  image_registry = local.image_parts[0]
+
+  image_repository = "${join("/", slice(local.image_parts, 1, length(local.image_parts)))}/podcertificate-controller-setup"
+
   namespace = "ate-system"
 
   postgres_setup_job_name = "agent-substrate-postgres-setup"
