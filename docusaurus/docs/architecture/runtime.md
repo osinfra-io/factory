@@ -26,6 +26,39 @@ Assembly, and the Floor configuration declares dependencies between service
 stages. Plans require review and approval before applying; the configuration
 alone does not indicate whether a stage has been applied.
 
+## Cluster onboarding, cert-manager, and istio-csr
+
+Onboarding configures each zonal cluster's platform namespaces and workload
+identity bindings before other stages deploy into it. cert-manager and its
+istio-csr integration issue and rotate workload certificates from the shared
+certificate authority declared at the `tofu/runtime/` root.
+
+## Istio, multicluster connectivity, and workload routing
+
+Istio provides the service mesh, ambient mTLS, and gateway configuration
+shared across zones. A dedicated multicluster ingress and managed SSL
+certificates expose the mesh gateway; OpenBao uses its own separate global
+multicluster ingress rather than routing through the mesh gateway.
+
+## OPA Gatekeeper
+
+OPA Gatekeeper enforces Kubernetes admission policy per zonal cluster
+through constraint templates and constraints, reading images from the
+cluster's artifact registry.
+
+## agentgateway, authentik, OpenBao, and factory-health
+
+agentgateway provides the gateway and policy configuration for agent
+traffic within each zone. authentik is the identity provider, backed by its
+own Cloud SQL database through a dedicated Cloud SQL Auth Proxy service
+account bound via workload identity; it issues the OIDC clients that other
+workloads, including OpenBao, use for sign-in. OpenBao provides secrets
+management, configured per environment with OIDC authentication against
+authentik and team-scoped identity groups and policies. factory-health is a
+small diagnostic workload deployed per zone to verify in-cluster
+connectivity, reachable only from the Istio service account principals it
+allowlists.
+
 ## Backstage
 
 Backstage runs in the primary `us-east1-b` cluster outside the service mesh,
