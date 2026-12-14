@@ -184,12 +184,68 @@ func TestReadPlanMasksUnionOfSensitivity(t *testing.T) {
 	}
 
 	for _, attr := range p.Changes[0].Attrs {
-		if attr.Before == "old-value" || attr.After == "new-value" {
+		if strings.Contains(attr.Before, "old-value") || strings.Contains(attr.After, "new-value") {
 			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
 		}
 
 		if attr.Name == "secret" && (attr.Before != maskSensitive || attr.After != maskSensitive) {
 			t.Fatalf("attr = %+v, want both sides masked", attr)
+		}
+	}
+}
+
+func TestReadPlanMasksShapeChangeObjectToList(t *testing.T) {
+	// "items" changes shape from an object to a list between before and
+	// after; the sensitivity masks for each shape must not be merged
+	// field-by-field (which would silently drop one side's mask).
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"items":{"password":"secret-before"}},"after":{"items":["secret-after"]},
+  "before_sensitive":{"items":{"password":true}},"after_sensitive":{"items":[true]}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	for _, attr := range p.Changes[0].Attrs {
+		if strings.Contains(attr.Before, "secret-before") || strings.Contains(attr.After, "secret-after") {
+			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
+		}
+	}
+}
+
+func TestReadPlanMasksShapeChangeListToObject(t *testing.T) {
+	// The reverse direction: "items" changes from a list to an object.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"items":["secret-before"]},"after":{"items":{"password":"secret-after"}},
+  "before_sensitive":{"items":[true]},"after_sensitive":{"items":{"password":true}}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	for _, attr := range p.Changes[0].Attrs {
+		if strings.Contains(attr.Before, "secret-before") || strings.Contains(attr.After, "secret-after") {
+			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
 		}
 	}
 }

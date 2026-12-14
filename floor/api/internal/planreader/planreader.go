@@ -384,6 +384,16 @@ func unionSensitive(x, y any) any {
 
 	xm, xok := x.(map[string]any)
 	ym, yok := y.(map[string]any)
+	xl, xlok := x.([]any)
+	yl, ylok := y.([]any)
+
+	// A dynamic attribute can change shape between an object and a list
+	// (e.g. a map before, a list after); their masks cannot be merged
+	// field-by-field without risking a dropped sensitivity flag, so mask
+	// the whole node instead.
+	if (xok || yok) && (xlok || ylok) {
+		return true
+	}
 
 	if xok || yok {
 		out := make(map[string]any, len(xm)+len(ym))
@@ -402,9 +412,6 @@ func unionSensitive(x, y any) any {
 
 		return out
 	}
-
-	xl, xlok := x.([]any)
-	yl, ylok := y.([]any)
 
 	if xlok || ylok {
 		n := len(xl)
