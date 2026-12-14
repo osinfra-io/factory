@@ -7,13 +7,14 @@ module "google_cloud_sql" {
 
   for_each = local.cloud_sql_instances
 
-  database_version = each.value.database_version
-  host_project_id  = local.main.shared_vpc.host_project_id
-  instance_name    = each.value.instance_name
-  machine_tier     = each.value.machine_tier
-  network          = local.main.shared_vpc.name
-  project          = each.value.project_id
-  region           = module.core_helpers.region
+  database_version    = each.value.database_version
+  deletion_protection = each.value.deletion_protection
+  host_project_id     = local.main.shared_vpc.host_project_id
+  instance_name       = each.value.instance_name
+  machine_tier        = each.value.machine_tier
+  network             = local.main.shared_vpc.name
+  project             = each.value.project_id
+  region              = module.core_helpers.region
 }
 
 module "google_network_master_subnets" {

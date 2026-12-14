@@ -67,3 +67,21 @@ run "destroys_the_cluster_when_runtime_is_disabled" {
     error_message = "A disabled Runtime workspace must not declare any clusters."
   }
 }
+
+run "omits_a_cluster_without_an_assembly_network" {
+  command = plan
+
+  override_data {
+    target = data.terraform_remote_state.assembly_regional
+    values = {
+      outputs = {
+        runtime_networks = {}
+      }
+    }
+  }
+
+  assert {
+    condition     = length(local.clusters) == 0 && length(module.google_kubernetes_engine_regional) == 0
+    error_message = "A location omitted by Assembly must not create a cluster."
+  }
+}

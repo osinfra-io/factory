@@ -1,7 +1,7 @@
 locals {
   artifact_registries = {
     for team, config in var.teams : team => coalesce(config.artifact_registry, { github_repository_ids = toset([]), readers = toset([]), writers = toset([]) })
-    if config.artifact_registry != null || contains(keys(local.gke_teams), team)
+    if config.artifact_registry != null || contains(keys(local.gke_requested_teams), team)
   }
 
   artifact_registries_output = {
@@ -17,7 +17,7 @@ locals {
         instance_name = name
         project_id    = module.google_project_workloads[team].id
         team          = team
-      })
+      }) if contains(instance.environments, var.environment)
     }
   ]...)
 
@@ -37,7 +37,7 @@ locals {
   }
 
   dns_writers = merge({}, [
-    for team, config in local.gke_teams : {
+    for team, config in local.gke_requested_teams : {
       for member in config.kubernetes_engine.dns_writers : "${team}/${member}" => { team = team, member = member }
     }
   ]...)
@@ -73,14 +73,19 @@ locals {
 
   github_workload_identity = length(local.github_publishers) == 0 ? {} : local.network_projects
 
+  gke_requested_teams = {
+    for team, config in local.workload_teams : team => config
+    if try(length(config.kubernetes_engine.locations) > 0, false)
+  }
+
   gke_service_agents = {
     for team in keys(local.gke_teams) :
     team => google_project_service_identity.gke[team].member
   }
 
   gke_teams = {
-    for team, config in local.workload_teams : team => config
-    if config.kubernetes_engine != null && length(config.kubernetes_engine.locations) > 0
+    for team, config in local.gke_requested_teams : team => config
+    if anytrue([for cluster in try(config.kubernetes_engine.locations, {}) : contains(cluster.environments, var.environment)])
   }
 
   google_artifact_registry_repository_docker_remote_lifecycle_enabled = length(local.artifact_registries) > 0
@@ -237,7 +242,7 @@ locals {
   }
 
   team_dns = {
-    for team, config in local.gke_teams : team => "${coalesce(config.kubernetes_engine.dns_subdomain, team)}.${local.dns_domain}"
+    for team, config in local.gke_requested_teams : team => "${coalesce(config.kubernetes_engine.dns_subdomain, team)}.${local.dns_domain}"
   }
 
   team_dns_output = {
@@ -284,7 +289,7 @@ locals {
         }
         region = substr(location, 0, length(location) - 2)
         team   = team
-      }
+      } if contains(cluster.environments, var.environment)
     }
   ]...)
 
@@ -295,8 +300,7 @@ locals {
   workload_project_services = {
     for team, config in local.workload_teams : team => concat(
       local.project_services,
-      contains(keys(local.gke_teams), team) ? ["certificatemanager.googleapis.com", "cloudkms.googleapis.com", "container.googleapis.com", "gkehub.googleapis.com", "iamcredentials.googleapis.com", "multiclusterservicediscovery.googleapis.com", "trafficdirector.googleapis.com"] : [],
-      contains(keys(local.hub_teams), team) ? ["multiclusteringress.googleapis.com"] : [],
+      contains(keys(local.gke_requested_teams), team) ? ["certificatemanager.googleapis.com", "cloudkms.googleapis.com", "container.googleapis.com", "gkehub.googleapis.com", "iamcredentials.googleapis.com", "multiclusteringress.googleapis.com", "multiclusterservicediscovery.googleapis.com", "trafficdirector.googleapis.com"] : [],
       length(config.cloud_sql) > 0 ? ["servicenetworking.googleapis.com", "sqladmin.googleapis.com"] : [],
     )
   }

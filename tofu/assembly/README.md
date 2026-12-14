@@ -18,7 +18,7 @@ request does not provision that team capability.
 | Team field | Capability |
 | --- | --- |
 | `google_project` | Team-managed project with baseline services, central logging, a budget, optional extra APIs, and project-scoped editors. |
-| `workload_project` | Platform-managed workload project and Shared VPC attachment. Its optional `kubernetes_engine` block requests subnet pairs using each location's CIDRs and a delegated team DNS zone. Its `cloud_sql` map requests private instances with region-specific DNS names. |
+| `workload_project` | Platform-managed workload project and Shared VPC attachment. Its optional `kubernetes_engine` block requests subnet pairs using each location's CIDRs and a delegated team DNS zone. Its `cloud_sql` map requests private instances with region-specific DNS names. Each cluster location and Cloud SQL instance requires a nonempty `environments` list. |
 | `artifact_registry` | Request a standard push and virtual pull repository pair and configure access. Assembly wires the shared Docker Hub remote. A fleet host's virtual repository includes configured member-cluster pull principals. |
 
 Every onboarded team gets a versioned OpenTofu state bucket with a dedicated
@@ -41,7 +41,7 @@ The Sandbox configuration defines the shared host project and network and the
 Factory team's versioned, KMS-encrypted state bucket. The shared host and Factory
 workload projects belong under `Sandbox / Factory`. Factory's team tfvars
 request Assembly networking in three zones each in `us-east1` and `us-east4`.
-Private Cloud SQL for authentik is disabled in the team input.
+The Factory Cloud SQL instances and cluster locations are enabled only in Sandbox.
 Sandbox selects Factory's `us-east1-b` cluster as the shared GKE fleet host.
 The registry group declarations do not provision groups or enable the registry pair.
 GKE itself is managed by Runtime. The seed initially uses cluster-local state,
@@ -58,6 +58,24 @@ Development or Production. Each overlay needs its own `bootstrap-<env>`
 namespace, runner credentials, `foundation-source`, and backend ConfigMaps.
 Its `assembly-<env>` dependency must publish `assembly-main-<env>` state
 under the `assembly` backend prefix.
+
+To enable a database or cluster location in another environment, add that
+environment to its team declaration. Configure that environment's
+`gke_fleet_host` to reference an enabled location when a fleet host is needed.
+Runtime stages do not automatically skip missing clusters or databases; deploy
+dependent stages only when their prerequisites exist and configure peer
+locations consistently. The team DNS zone, delegation, and writer permissions
+remain while its GKE locations are declared, even if none are enabled in the
+environment.
+
+Removing an environment from a declaration requests destruction, not a pause.
+Coordinate reviewed teardown of Runtime workloads and cluster state before
+removing their Assembly networks, and tear down database dependents before
+removing a Cloud SQL instance. These resources have separate states. Cloud SQL
+instances default to deletion protection. To destroy one, first set its
+`deletion_protection` to `false` in team tfvars and apply main Assembly followed
+by the relevant regional workspaces. Then remove the environment and apply the
+resulting destruction plan.
 
 Main and regional workspaces apply only after manual approval of their exact
 plans. Regional workspaces wait for their own environment's main Assembly
