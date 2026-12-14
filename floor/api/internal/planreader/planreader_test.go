@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -150,6 +151,76 @@ func TestReadPlanMissingSecret(t *testing.T) {
 	}
 }
 
+func TestReadPlanRejectsOversizedPlan(t *testing.T) {
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", strings.Repeat(" ", maxDecompressedPlanBytes+1))
+	r := newReader(t, obj, secret)
+
+	if _, err := r.ReadPlan(context.Background(), "obj"); err == nil {
+		t.Fatal("expected error when the decompressed plan exceeds the size limit")
+	}
+}
+
+func TestReadPlanMasksUnionOfSensitivity(t *testing.T) {
+	// "secret" only becomes sensitive in after_sensitive; both the old and
+	// new values must still be masked, never exposing the literal
+	// previous value through the non-sensitive side.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"secret":"old-value","other":"x"},"after":{"secret":"new-value","other":"y"},
+  "before_sensitive":{},"after_sensitive":{"secret":true}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	for _, attr := range p.Changes[0].Attrs {
+		if attr.Before == "old-value" || attr.After == "new-value" {
+			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
+		}
+
+		if attr.Name == "secret" && (attr.Before != maskSensitive || attr.After != maskSensitive) {
+			t.Fatalf("attr = %+v, want both sides masked", attr)
+		}
+	}
+}
+
+func TestReadPlanPreservesLargeIntegerPrecision(t *testing.T) {
+	// 9007199254740993 is 2^53+1, which float64 cannot represent exactly;
+	// a naive decode would silently round it to 9007199254740992 and make
+	// this look unchanged.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"id":9007199254740992},"after":{"id":9007199254740993}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 || len(p.Changes[0].Attrs) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	attr := p.Changes[0].Attrs[0]
+	if attr.Before != "9007199254740992" || attr.After != "9007199254740993" {
+		t.Fatalf("attr = %+v, want distinct exact integers", attr)
+	}
+}
+
 func TestApplyActivityTracksRunningAndFinished(t *testing.T) {
 	obj := newTerraform("obj", "u1", 2, 2, "")
 	r := newReader(t, obj)
@@ -176,6 +247,64 @@ module.a["x"].google_container_cluster.this: Still creating... [1m10s elapsed]
 
 	if len(act.Steps) != 2 || !act.Steps[0].Done || act.Steps[1].Done || act.Steps[1].Elapsed != "1m10s" {
 		t.Fatalf("steps = %+v", act.Steps)
+	}
+}
+
+func TestApplyActivityTracksIDBearingLines(t *testing.T) {
+	obj := newTerraform("obj", "u1", 2, 2, "")
+	r := newReader(t, obj)
+
+	// Destroy/update progress lines carry an "[id=...]" reference instead
+	// of (or alongside) an elapsed duration; they must still be tracked.
+	log := `module.a.random_id.this: Destroying... [id=old]
+module.a.random_id.this: Still destroying... [id=old, 10s elapsed]
+module.a.random_id.this: Destruction complete after 11s
+`
+	clientset := r.clientset.(*k8sfake.Clientset)
+	clientset.PrependReactor("get", "pods", func(action core.Action) (bool, runtime.Object, error) {
+		if action.GetSubresource() != "log" {
+			return false, nil, nil
+		}
+
+		return true, &runtime.Unknown{Raw: []byte(log)}, nil
+	})
+
+	act, err := r.ApplyActivity(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(act.Steps) != 1 || !act.Steps[0].Done || act.Steps[0].Verb != "destroying" {
+		t.Fatalf("steps = %+v", act.Steps)
+	}
+}
+
+func TestApplyActivityClearsDoneOnReplacement(t *testing.T) {
+	obj := newTerraform("obj", "u1", 2, 2, "")
+	r := newReader(t, obj)
+
+	// A replacement destroys and recreates the same address; the create
+	// step must not inherit the destroy step's Done flag.
+	log := `module.a.random_id.this: Destroying... [id=old]
+module.a.random_id.this: Destruction complete after 1s
+module.a.random_id.this: Creating...
+`
+	clientset := r.clientset.(*k8sfake.Clientset)
+	clientset.PrependReactor("get", "pods", func(action core.Action) (bool, runtime.Object, error) {
+		if action.GetSubresource() != "log" {
+			return false, nil, nil
+		}
+
+		return true, &runtime.Unknown{Raw: []byte(log)}, nil
+	})
+
+	act, err := r.ApplyActivity(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(act.Steps) != 1 || act.Steps[0].Done || act.Steps[0].Verb != "creating" {
+		t.Fatalf("steps = %+v, want replacement's create step not marked done", act.Steps)
 	}
 }
 

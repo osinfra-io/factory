@@ -217,6 +217,12 @@ func lastSegment(name string) string {
 	return name
 }
 
+// maxDecompressedPlanBytes bounds how much a plan Secret may decompress
+// to. Kubernetes caps a Secret's total size at ~1MiB, but gzip can expand
+// highly compressible input far beyond that; without a cap, a crafted or
+// corrupted Secret could exhaust floor-api's shared process memory.
+const maxDecompressedPlanBytes = 64 << 20 // 64MiB
+
 // decode gunzips a plan Secret's "tfplan" value. Unlike the CLI's
 // kubectl-based reader, which unmarshals Secret.data as JSON text and so
 // must base64-decode it itself, the typed client already returns
@@ -229,7 +235,16 @@ func decode(raw []byte) ([]byte, error) {
 	}
 	defer func() { _ = zr.Close() }()
 
-	return io.ReadAll(zr)
+	body, err := io.ReadAll(io.LimitReader(zr, maxDecompressedPlanBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("decompressing plan: %w", err)
+	}
+
+	if len(body) > maxDecompressedPlanBytes {
+		return nil, fmt.Errorf("decompressed plan exceeds %d bytes", maxDecompressedPlanBytes)
+	}
+
+	return body, nil
 }
 
 func parse(id, revision string, body []byte) (Plan, error) {
@@ -255,7 +270,13 @@ func parse(id, revision string, body []byte) (Plan, error) {
 		} `json:"output_changes"`
 	}
 
-	if err := json.Unmarshal(body, &doc); err != nil {
+	// UseNumber keeps large integers (e.g. int64-range IDs) exact: the
+	// default float64 decoding can lose precision and make a changed
+	// value compare equal to its old one, silently dropping it below.
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
+
+	if err := dec.Decode(&doc); err != nil {
 		return Plan{}, fmt.Errorf("parsing plan: %w", err)
 	}
 
@@ -310,8 +331,14 @@ const (
 // diff lists the attributes that differ between before and after, masking
 // sensitive and unknown values.
 func diff(before, after, unknown, beforeSensitive, afterSensitive any) []Attr {
-	b := flatten("", before, beforeSensitive, nil)
-	a := flatten("", after, afterSensitive, unknown)
+	// An attribute marked sensitive on only one side (e.g. a value that
+	// becomes sensitive, or stops being sensitive) must still be masked
+	// on both sides: otherwise the non-sensitive side's mask leaves the
+	// other side's value exposed.
+	sensitive := unionSensitive(beforeSensitive, afterSensitive)
+
+	b := flatten("", before, sensitive, nil)
+	a := flatten("", after, sensitive, unknown)
 
 	var names []string
 	seen := map[string]bool{}
@@ -341,6 +368,59 @@ func diff(before, after, unknown, beforeSensitive, afterSensitive any) []Attr {
 	}
 
 	return attrs
+}
+
+// unionSensitive merges two sensitivity masks so a node sensitive on
+// either side stays masked on both, recursing into nested objects and
+// arrays.
+func unionSensitive(x, y any) any {
+	if t, ok := x.(bool); ok && t {
+		return true
+	}
+
+	if t, ok := y.(bool); ok && t {
+		return true
+	}
+
+	xm, xok := x.(map[string]any)
+	ym, yok := y.(map[string]any)
+
+	if xok || yok {
+		out := make(map[string]any, len(xm)+len(ym))
+
+		for k, v := range xm {
+			out[k] = v
+		}
+
+		for k, v := range ym {
+			if existing, ok := out[k]; ok {
+				out[k] = unionSensitive(existing, v)
+			} else {
+				out[k] = v
+			}
+		}
+
+		return out
+	}
+
+	xl, xlok := x.([]any)
+	yl, ylok := y.([]any)
+
+	if xlok || ylok {
+		n := len(xl)
+		if len(yl) > n {
+			n = len(yl)
+		}
+
+		out := make([]any, n)
+		for i := range out {
+			out[i] = unionSensitive(at(xl, i), at(yl, i))
+		}
+
+		return out
+	}
+
+	return nil
 }
 
 // flatten turns a JSON value into dotted attribute paths. sensitive marks
@@ -417,7 +497,8 @@ func join(path, key string) string {
 	return path + "." + key
 }
 
-var stepLine = regexp.MustCompile(`^(\S.*?): (Creating|Modifying|Destroying|Refreshing state|Still creating|Still modifying|Still destroying)\.\.\.(?: \[(.+?) elapsed\])?$`)
+var stepLine = regexp.MustCompile(`^(\S.*?): (Creating|Modifying|Destroying|Refreshing state|Still creating|Still modifying|Still destroying)\.\.\.(?: \[(.+)\])?$`)
+var elapsedIn = regexp.MustCompile(`(\S+) elapsed`)
 var doneLine = regexp.MustCompile(`^(\S.*?): (Creation|Modifications|Destruction) complete after (\S+)`)
 
 // parseActivity parses tofu's textual apply output into Steps, in the
@@ -451,7 +532,20 @@ func parseActivity(log []byte) Activity {
 			i = len(act.Steps) - 1
 		}
 
-		act.Steps[i].Verb, act.Steps[i].Elapsed = strings.ToLower(strings.TrimPrefix(m[2], "Still ")), m[3]
+		// The bracketed suffix is an "[id=...]" reference, an elapsed
+		// duration, or both ("[id=..., 10s elapsed]"); only the duration,
+		// when present, belongs in Elapsed.
+		elapsed := ""
+		if em := elapsedIn.FindStringSubmatch(m[3]); em != nil {
+			elapsed = em[1]
+		}
+
+		// Any start or progress line means the step is active, even if an
+		// earlier operation at the same address (e.g. a replacement's
+		// destroy) already reported Done.
+		act.Steps[i].Verb = strings.ToLower(strings.TrimPrefix(m[2], "Still "))
+		act.Steps[i].Elapsed = elapsed
+		act.Steps[i].Done = false
 	}
 
 	return act
