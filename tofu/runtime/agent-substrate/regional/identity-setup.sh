@@ -9,7 +9,8 @@ set -euo pipefail
 # fallback, so no kubeconfig or --context flag is needed here, unlike the local Docker Desktop
 # fixture, which runs the same commands from the host machine. make-ca-pool/make-jwt-pool fail if
 # their Secret already exists, so each pool is created at most once; to rotate a pool, delete its
-# Secret and rerun the Job.
+# Secret and rerun the Job. actor-id-ca-certs is reconciled from the current pool on every run, so
+# rotating actor-id-ca-pool and rerunning the Job also refreshes it.
 # https://kagent.dev/docs/kagent/latest/setup/installation/#set-up-certificates-and-identity
 
 readonly NAMESPACE="ate-system"
@@ -36,13 +37,15 @@ make_ca_pool actor-id-ca-pool ED25519
 make_ca_pool egress-mitm-ca-pool ECDSAP256
 
 # The ate-api-server's kubernetes authentication provider verifies actor identities against this
-# root certificate, extracted from the pool Secret the command above just wrote.
-if ! kubectl get secret actor-id-ca-certs --namespace="${NAMESPACE}" >/dev/null 2>&1; then
-  actor_id_ca_root=$(kubectl get secret actor-id-ca-pool --namespace="${NAMESPACE}" -o jsonpath='{.data.pool}' |
-    base64 --decode | jq -r '.CAs[0].RootCertificateDER' | base64 --decode | openssl x509 -inform der -outform pem)
+# root certificate, extracted from the pool Secret the command above just wrote. Reconciled via
+# apply (not create-if-missing) on every run so that rotating actor-id-ca-pool (deleting its
+# Secret and rerunning this Job) also refreshes this root, instead of leaving the egress gateway
+# trusting a stale CA.
+actor_id_ca_root=$(kubectl get secret actor-id-ca-pool --namespace="${NAMESPACE}" -o jsonpath='{.data.pool}' |
+  base64 --decode | jq -r '.CAs[0].RootCertificateDER' | base64 --decode | openssl x509 -inform der -outform pem)
 
-  kubectl create secret generic actor-id-ca-certs --namespace="${NAMESPACE}" --from-literal="ca.crt=${actor_id_ca_root}"
-fi
+kubectl create secret generic actor-id-ca-certs --namespace="${NAMESPACE}" --from-literal="ca.crt=${actor_id_ca_root}" \
+  --dry-run=client -o yaml | kubectl apply -f -
 
 # The cluster's own OIDC issuer takes one of two forms: an in-cluster issuer such as a kind
 # cluster's https://kubernetes.default.svc.cluster.local, whose discovery document a public

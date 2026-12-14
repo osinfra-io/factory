@@ -34,7 +34,7 @@ resource "kubernetes_role_v1" "identity_setup" {
   rule {
     api_groups = [""]
     resources  = ["secrets", "configmaps"]
-    verbs      = ["get", "create"]
+    verbs      = ["get", "create", "patch"]
   }
 }
 
