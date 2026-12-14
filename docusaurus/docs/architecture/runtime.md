@@ -23,8 +23,8 @@ actually applies as a deployment root varies by stage: some apply directly
 from `tofu/runtime/<stage>/` (for example `onboarding` and
 `factory-health`, which are zonal only), some only from a `regional/`
 submodule (for example `cert-manager`, `opa-gatekeeper`, `agentgateway`,
-and `flux`), and others have both a shared root and a zonal `regional/`
-submodule (for example `istio`, `authentik`, `openbao`, `backstage`, and
+`flux`, and `openbao`), and others have both a shared root and a zonal
+`regional/` submodule (for example `istio`, `authentik`, `backstage`, and
 `agent-substrate`). Each deployment root uses a separate workspace and
 state, named from its path and suffixed with the environment; zonal
 workspaces are also prefixed with the zone, for example `runtime-sandbox`
