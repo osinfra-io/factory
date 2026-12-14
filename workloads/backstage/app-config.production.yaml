@@ -10,6 +10,6 @@ catalog:
       rules:
         - allow: [Domain, System, Component, API]
     - type: url
-      target: https://github.com/osinfra-io/backstage-github-repository-templates/blob/main/opentofu-child-module/template.yaml
+      target: https://github.com/osinfra-io/factory/blob/main/workloads/backstage/templates/go-workload/template.yaml
       rules:
         - allow: [Template]
