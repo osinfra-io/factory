@@ -8,13 +8,13 @@ variable "cainjector_replicas" {
 }
 
 variable "cainjector_resources_limits_cpu" {
-  default     = "20m"
+  default     = "100m"
   description = "The CPU limit for the cainjector resources"
   type        = string
 }
 
 variable "cainjector_resources_limits_memory" {
-  default     = "64Mi"
+  default     = "128Mi"
   description = "The memory limit for the cainjector resources"
   type        = string
 }
@@ -50,13 +50,13 @@ variable "replicas" {
 }
 
 variable "resources_limits_cpu" {
-  default     = "20m"
+  default     = "200m"
   description = "The CPU limit for the resources"
   type        = string
 }
 
 variable "resources_limits_memory" {
-  default     = "64Mi"
+  default     = "256Mi"
   description = "The memory limit for the resources"
   type        = string
 }
@@ -68,19 +68,19 @@ variable "resources_requests_cpu" {
 }
 
 variable "resources_requests_memory" {
-  default     = "32Mi"
+  default     = "64Mi"
   description = "The memory request for the resources"
   type        = string
 }
 
 variable "startupapicheck_resources_limits_cpu" {
-  default     = "20m"
+  default     = "100m"
   description = "The CPU limit for the startupapicheck resources"
   type        = string
 }
 
 variable "startupapicheck_resources_limits_memory" {
-  default     = "64Mi"
+  default     = "128Mi"
   description = "The memory limit for the startupapicheck resources"
   type        = string
 }
@@ -104,13 +104,13 @@ variable "webhook_replicas" {
 }
 
 variable "webhook_resources_limits_cpu" {
-  default     = "20m"
+  default     = "100m"
   description = "The CPU limit for the webhook resources"
   type        = string
 }
 
 variable "webhook_resources_limits_memory" {
-  default     = "64Mi"
+  default     = "128Mi"
   description = "The memory limit for the webhook resources"
   type        = string
 }

@@ -32,25 +32,25 @@ variable "cluster_prefix" {
 }
 
 variable "resources_limits_cpu" {
-  default     = "50m"
+  default     = "250m"
   description = "The CPU limit for the Istio CSR container"
   type        = string
 }
 
 variable "resources_limits_memory" {
-  default     = "64Mi"
+  default     = "256Mi"
   description = "The memory limit for the Istio CSR container"
   type        = string
 }
 
 variable "resources_requests_cpu" {
-  default     = "25m"
+  default     = "50m"
   description = "The CPU request for the Istio CSR container"
   type        = string
 }
 
 variable "resources_requests_memory" {
-  default     = "32Mi"
+  default     = "64Mi"
   description = "The memory request for the Istio CSR container"
   type        = string
 }
