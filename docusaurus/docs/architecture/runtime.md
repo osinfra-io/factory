@@ -18,20 +18,32 @@ declares clusters for `us-east1-b` and `us-east4-a`.
 
 ## Workload stages
 
-Every workload stage is its own root module under `tofu/runtime/<stage>/`,
-with a `regional/` submodule for resources created per zone. Each stage uses
-a separate workspace and state, named from its path and suffixed with the
-environment; zonal workspaces are also prefixed with the zone, for example
-`runtime-sandbox` (the shared certificate authority) and
-`us-east1-b-runtime-istio-multicluster-sandbox`. The Floor configuration
-declares dependencies between stages so they apply in this order:
+Each workload lives under `tofu/runtime/<stage>/`, but the directory Floor
+actually applies as a deployment root varies by stage: some apply directly
+from `tofu/runtime/<stage>/` (for example `onboarding` and
+`factory-health`, which are zonal only), some only from a `regional/`
+submodule (for example `cert-manager`, `opa-gatekeeper`, `agentgateway`,
+and `flux`), and others have both a shared root and a zonal `regional/`
+submodule (for example `istio`, `authentik`, `openbao`, `backstage`, and
+`agent-substrate`). Each deployment root uses a separate workspace and
+state, named from its path and suffixed with the environment; zonal
+workspaces are also prefixed with the zone, for example `runtime-sandbox`
+(the shared certificate authority, applied from `tofu/runtime/`) and
+`us-east1-b-runtime-istio-multicluster-sandbox`.
+
+The following groups organize stages by capability, not by apply order.
+Floor's configured dependencies between stages do not follow this grouping;
+for example, the Istio manifests stage depends on both `agentgateway` and
+`authentik`, which appear in later groups below.
 
 ### Platform foundation
 
 `onboarding`, `cert-manager`, and its `istio-csr` integration. Onboarding
-configures each zonal cluster's platform namespaces and workload identity
-bindings before other stages deploy into it. cert-manager and istio-csr
-issue and rotate workload certificates from the shared certificate authority.
+configures each zonal cluster's platform namespaces before other stages
+deploy into it; it does not create workload identity bindings — those are
+created by the workload stages that need them, such as `authentik` and
+`backstage`. cert-manager and istio-csr issue and rotate workload
+certificates from the shared certificate authority.
 
 ### Mesh and connectivity
 
@@ -68,9 +80,12 @@ infrastructure consumed by agent workloads.
 
 `factory-health` and `flux`. factory-health is a small diagnostic workload
 deployed per zone to verify in-cluster connectivity, reachable only from the
-Istio service account principals it allowlists. Flux runs an operator
-instance per cluster for GitOps reconciliation of workload manifests,
-authenticating admins and readers through authentik OIDC.
+Istio service account principals it allowlists. The Flux stage installs the
+Flux Operator and its OIDC/RBAC configuration per cluster, authenticating
+admins and readers through authentik OIDC; it does not configure the
+`FluxInstance` resource or Git sync for workload reconciliation, which live
+in a separate module (`tofu/modules/kubernetes/flux/regional/manifests`)
+that these stages do not currently invoke.
 
 ### Developer portal
 
