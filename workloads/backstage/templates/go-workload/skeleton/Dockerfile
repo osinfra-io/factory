@@ -2,8 +2,8 @@ FROM golang:1.27-alpine
 
 # Create a non-root user for security purposes
 
-RUN addgroup -S ${{values.component_id}} && adduser -S ${{values.component_id}} -G ${{values.component_id}}
-USER ${{values.component_id}}
+RUN addgroup -S app && adduser -S app -G app
+USER app
 
 # Set the working directory inside the container
 

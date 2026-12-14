@@ -3,7 +3,7 @@ kind: Component
 
 metadata:
   name: ${{values.component_id}}
-  description: '${{values.description}}'
+  description: ${{values.description | dump}}
 
   annotations:
     github.com/project-slug: osinfra-io/${{values.destination}}

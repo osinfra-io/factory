@@ -31,6 +31,7 @@ spec:
           description: Unique name of the GitHub repository
           ui:help: e.g. hello-world
           pattern: ^[a-z][a-z0-9-]*$
+          maxLength: 63
 
         description:
           title: Description
