@@ -316,6 +316,37 @@ func TestReadPlanMasksShapeChangeObjectToScalar(t *testing.T) {
 	}
 }
 
+func TestReadPlanMasksShapeChangeObjectToListWithoutAfterMask(t *testing.T) {
+	// "value" changes from a sensitive object to a list, and the after
+	// side supplies no sensitivity mask at all (unlike the earlier
+	// object<->list tests, where both sides had a structured mask). The
+	// merged mask stays object-shaped, so the list branch must still
+	// recognize the shape conflict instead of silently dropping it.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"value":{"password":"secret-before"}},"after":{"value":["secret-after"]},
+  "before_sensitive":{"value":{"password":true}},"after_sensitive":{}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	for _, attr := range p.Changes[0].Attrs {
+		if strings.Contains(attr.Before, "secret-before") || strings.Contains(attr.After, "secret-after") {
+			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
+		}
+	}
+}
+
 func TestReadPlanPreservesEmptyCollections(t *testing.T) {
 	// "tags" changes from null to an empty object; it must be reported as
 	// a present (but empty) value, not look like the attribute vanished.

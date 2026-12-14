@@ -459,6 +459,24 @@ func walk(out map[string]string, path string, v, sensitive, unknown any) {
 
 	switch x := v.(type) {
 	case map[string]any:
+		// A list-shaped mask here means this attribute was sensitive/
+		// unknown while it had a different shape (e.g. a list before it
+		// became this object, via unionSensitive merging the other
+		// side's object mask with nothing on this side). A map-typed
+		// assertion below would silently drop that mask, so mask the
+		// whole object instead of merging field-by-field.
+		if _, ok := sensitive.([]any); ok {
+			out[path] = maskSensitive
+
+			return
+		}
+
+		if _, ok := unknown.([]any); ok {
+			out[path] = maskUnknown
+
+			return
+		}
+
 		sm, _ := sensitive.(map[string]any)
 		um, _ := unknown.(map[string]any)
 
@@ -483,6 +501,21 @@ func walk(out map[string]string, path string, v, sensitive, unknown any) {
 			}
 		}
 	case []any:
+		// Same reasoning as above, in reverse: a map-shaped mask here
+		// would be silently dropped by a []any assertion, so mask the
+		// whole array instead of merging index-by-index.
+		if _, ok := sensitive.(map[string]any); ok {
+			out[path] = maskSensitive
+
+			return
+		}
+
+		if _, ok := unknown.(map[string]any); ok {
+			out[path] = maskUnknown
+
+			return
+		}
+
 		sl, _ := sensitive.([]any)
 		ul, _ := unknown.([]any)
 
