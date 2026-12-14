@@ -123,6 +123,10 @@ resource "kubernetes_job_v1" "setup" {
 
   wait_for_completion = true
 
+  depends_on = [
+    kubernetes_role_binding_v1.setup
+  ]
+
   timeouts {
     create = "5m"
   }

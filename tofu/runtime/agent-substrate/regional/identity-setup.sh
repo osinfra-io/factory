@@ -36,15 +36,20 @@ fi
 make_ca_pool actor-id-ca-pool ED25519
 make_ca_pool egress-mitm-ca-pool ECDSAP256
 
-# The ate-api-server's kubernetes authentication provider verifies actor identities against this
-# root certificate, extracted from the pool Secret the command above just wrote. Reconciled via
-# apply (not create-if-missing) on every run so that rotating actor-id-ca-pool (deleting its
-# Secret and rerunning this Job) also refreshes this root, instead of leaving the egress gateway
-# trusting a stale CA.
-actor_id_ca_root=$(kubectl get secret actor-id-ca-pool --namespace="${NAMESPACE}" -o jsonpath='{.data.pool}' |
-  base64 --decode | jq -r '.CAs[0].RootCertificateDER' | base64 --decode | openssl x509 -inform der -outform pem)
+# The ate-api-server's kubernetes authentication provider verifies actor identities against these
+# root certificates, extracted from the pool Secret the command above just wrote. All CAs in the
+# pool are exported (not just the active signer) so that switching ActiveForSigning to a later CA,
+# per the substrate rotation procedure, does not leave the egress gateway trusting a Secret that's
+# missing that CA's root. Reconciled via apply (not create-if-missing) on every run so that
+# rotating actor-id-ca-pool (deleting its Secret and rerunning this Job) also refreshes this
+# Secret, instead of leaving the egress gateway trusting a stale set of roots.
+actor_id_ca_roots=$(kubectl get secret actor-id-ca-pool --namespace="${NAMESPACE}" -o jsonpath='{.data.pool}' |
+  base64 --decode | jq -r '.CAs[].RootCertificateDER' |
+  while IFS= read -r root_der; do
+    echo "${root_der}" | base64 --decode | openssl x509 -inform der -outform pem
+  done)
 
-kubectl create secret generic actor-id-ca-certs --namespace="${NAMESPACE}" --from-literal="ca.crt=${actor_id_ca_root}" \
+kubectl create secret generic actor-id-ca-certs --namespace="${NAMESPACE}" --from-literal="ca.crt=${actor_id_ca_roots}" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # The cluster's own OIDC issuer takes one of two forms: an in-cluster issuer such as a kind
