@@ -15,6 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	k8sfake "k8s.io/client-go/kubernetes/fake"
 	core "k8s.io/client-go/testing"
+	runtimeclient "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	"github.com/osinfra-io/factory/floor/api/internal/floor"
@@ -142,6 +143,42 @@ func TestReadPlanRejectsMismatch(t *testing.T) {
 	}
 }
 
+func TestReadPlanRejectsGenerationChangeDuringRead(t *testing.T) {
+	// A spec edit between ReadPlan's two Workspace reads can advance
+	// generation while status.plan.pending still names the old plan (the
+	// controller hasn't reconciled yet); that stale plan must not be
+	// returned as current.
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", planBody)
+
+	k := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(obj).Build()
+	fl := floor.NewClient(k, testNamespace)
+	clientset := k8sfake.NewSimpleClientset(secret)
+
+	clientset.PrependReactor("get", "secrets", func(core.Action) (bool, runtime.Object, error) {
+		current := &unstructured.Unstructured{}
+		current.SetGroupVersionKind(floor.TerraformGVK)
+
+		if err := k.Get(context.Background(), runtimeclient.ObjectKey{Namespace: testNamespace, Name: "obj"}, current); err != nil {
+			t.Fatal(err)
+		}
+
+		current.SetGeneration(3)
+
+		if err := k.Update(context.Background(), current); err != nil {
+			t.Fatal(err)
+		}
+
+		return false, nil, nil
+	})
+
+	r := New(fl, clientset)
+
+	if _, err := r.ReadPlan(context.Background(), "obj"); err == nil {
+		t.Fatal("expected error when generation changes while reading the plan")
+	}
+}
+
 func TestReadPlanMissingSecret(t *testing.T) {
 	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
 	r := newReader(t, obj)
@@ -247,6 +284,61 @@ func TestReadPlanMasksShapeChangeListToObject(t *testing.T) {
 		if strings.Contains(attr.Before, "secret-before") || strings.Contains(attr.After, "secret-after") {
 			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
 		}
+	}
+}
+
+func TestReadPlanMasksShapeChangeObjectToScalar(t *testing.T) {
+	// "value" changes from an object (with a sensitive nested field) to a
+	// plain scalar; the scalar branch must still honor the structured
+	// mask rather than emitting the literal unmasked.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"value":{"password":"secret-before"}},"after":{"value":"secret-after"},
+  "before_sensitive":{"value":{"password":true}},"after_sensitive":{}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	for _, attr := range p.Changes[0].Attrs {
+		if strings.Contains(attr.Before, "secret-before") || strings.Contains(attr.After, "secret-after") {
+			t.Fatalf("attr = %+v, leaked the unmasked sensitive value", attr)
+		}
+	}
+}
+
+func TestReadPlanPreservesEmptyCollections(t *testing.T) {
+	// "tags" changes from null to an empty object; it must be reported as
+	// a present (but empty) value, not look like the attribute vanished.
+	body := `{"resource_changes":[
+ {"address":"a.b","change":{"actions":["update"],
+  "before":{"tags":null},"after":{"tags":{}}}}]}`
+
+	obj := newTerraform("obj", "u1", 2, 2, "plan-1")
+	secret := planSecret(t, "plan-1", "u1", body)
+	r := newReader(t, obj, secret)
+
+	p, err := r.ReadPlan(context.Background(), "obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(p.Changes) != 1 || len(p.Changes[0].Attrs) != 1 {
+		t.Fatalf("plan = %+v", p)
+	}
+
+	attr := p.Changes[0].Attrs[0]
+	if attr.Name != "tags" || !attr.HasBefore || !attr.HasAfter || attr.Before != "null" || attr.After != "{}" {
+		t.Fatalf("attr = %+v, want tags present on both sides", attr)
 	}
 }
 

@@ -132,14 +132,18 @@ func (r *Reader) ReadPlan(ctx context.Context, name string) (Plan, error) {
 		return Plan{}, err
 	}
 
-	// A plan that changed while it was being read must not be reviewed.
+	// A plan that changed while it was being read must not be reviewed. A
+	// spec edit can advance the object's generation (and start a new
+	// plan) before the controller updates status.plan.pending to match,
+	// so the generation and UID (object recreation) must be rechecked
+	// too, not just the pending plan ID.
 	again, err := r.floor.Workspace(ctx, name)
 	if err != nil {
 		return Plan{}, err
 	}
 
 	stillPending, _, _ := unstructured.NestedString(again.Object, "status", "plan", "pending")
-	if stillPending != pending {
+	if stillPending != pending || again.GetGeneration() != obj.GetGeneration() || again.GetUID() != obj.GetUID() {
 		return Plan{}, errors.New("pending plan changed while reading it; try again")
 	}
 
@@ -458,6 +462,17 @@ func walk(out map[string]string, path string, v, sensitive, unknown any) {
 		sm, _ := sensitive.(map[string]any)
 		um, _ := unknown.(map[string]any)
 
+		// An empty object with nothing left unknown is a real value (not
+		// an absent one): record it explicitly, or a change to/from {}
+		// would otherwise look like the attribute disappeared.
+		if len(x) == 0 && len(um) == 0 {
+			if path != "" {
+				out[path] = "{}"
+			}
+
+			return
+		}
+
 		for k, c := range x {
 			walk(out, join(path, k), c, sm[k], um[k])
 		}
@@ -471,6 +486,15 @@ func walk(out map[string]string, path string, v, sensitive, unknown any) {
 		sl, _ := sensitive.([]any)
 		ul, _ := unknown.([]any)
 
+		// Same reasoning as the empty-object case above, for arrays.
+		if len(x) == 0 && len(ul) == 0 {
+			if path != "" {
+				out[path] = "[]"
+			}
+
+			return
+		}
+
 		for i, c := range x {
 			walk(out, fmt.Sprintf("%s[%d]", path, i), c, at(sl, i), at(ul, i))
 		}
@@ -483,8 +507,36 @@ func walk(out map[string]string, path string, v, sensitive, unknown any) {
 			out[path] = "null"
 		}
 	default:
+		// A structured (map/array) sensitivity or unknown mask here means
+		// this attribute was sensitive/unknown when it had a different
+		// shape (e.g. before it became a scalar). There is no way to
+		// apply that mask partially to a scalar, so mask the whole value
+		// rather than risk exposing it.
+		if structured(sensitive) {
+			out[path] = maskSensitive
+
+			return
+		}
+
+		if structured(unknown) {
+			out[path] = maskUnknown
+
+			return
+		}
+
 		b, _ := json.Marshal(x)
 		out[path] = string(b)
+	}
+}
+
+// structured reports whether m is a map or array sensitivity/unknown mask,
+// as opposed to a bool, nil, or absent mask.
+func structured(m any) bool {
+	switch m.(type) {
+	case map[string]any, []any:
+		return true
+	default:
+		return false
 	}
 }
 
