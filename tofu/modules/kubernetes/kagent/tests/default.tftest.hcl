@@ -16,10 +16,19 @@ run "regional_helm_values" {
   }
 
   variables {
+    controller_postrender = {
+      args        = ["/path/to/add-cloud-sql-proxy.sh"]
+      binary_path = "bash"
+    }
     labels              = { "app.kubernetes.io/part-of" = "factory" }
     llm_base_url        = "http://agentgateway-proxy.agentgateway.svc.cluster.local/v1"
     namespace           = "kagent"
     substrate_namespace = "ate-system"
+  }
+
+  assert {
+    condition     = helm_release.kagent.postrender.binary_path == "bash"
+    error_message = "kagent must apply the caller's Cloud SQL Auth Proxy postrender."
   }
 
   assert {

@@ -175,6 +175,12 @@ teams = {
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
         }
+
+        kagent = {
+          database_version = "POSTGRES_16"
+          machine_tier     = "db-custom-1-3840"
+          regions          = ["us-east1"]
+        }
       }
 
       kubernetes_engine = {

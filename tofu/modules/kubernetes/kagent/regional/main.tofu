@@ -6,9 +6,10 @@ resource "helm_release" "kagent" {
     helm_release.kagent_crds
   ]
 
-  chart     = local.kagent_chart
-  name      = "kagent"
-  namespace = var.namespace
+  chart      = local.kagent_chart
+  name       = "kagent"
+  namespace  = var.namespace
+  postrender = var.controller_postrender
 
   values = [
     local.kagent_helm_values

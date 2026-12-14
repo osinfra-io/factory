@@ -7,6 +7,15 @@ variable "chart_repository" {
   type        = string
 }
 
+variable "controller_postrender" {
+  default     = null
+  description = "Optional Helm post-renderer for the main chart; Runtime uses it to patch a Cloud SQL Auth Proxy sidecar into the kagent controller, which the chart does not support natively"
+  type = object({
+    args        = optional(list(string), [])
+    binary_path = string
+  })
+}
+
 variable "kagent_version" {
   default     = "1.0.1"
   description = "kagent Helm chart version"
