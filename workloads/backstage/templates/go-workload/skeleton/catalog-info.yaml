@@ -3,11 +3,10 @@ kind: Component
 
 metadata:
   name: ${{values.component_id}}
-  description: ${{values.description}}
+  description: '${{values.description}}'
 
   annotations:
     github.com/project-slug: osinfra-io/${{values.destination}}
-    backstage.io/techdocs-ref: dir:.
   tags:
     - go
     - workload

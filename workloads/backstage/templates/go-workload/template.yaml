@@ -99,7 +99,3 @@ spec:
       - title: Open in catalog
         icon: catalog
         entityRef: ${{ steps['register'].output.entityRef }}
-
-      - title: Read the docs
-        icon: docs
-        url: https://backstage.osinfra.io/docs/default/component/${{ parameters.component_id }}

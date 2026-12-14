@@ -39,16 +39,25 @@ func main() {
 		Handler:      handler,
 	}
 
+	serverErr := make(chan error, 1)
 	go func() {
 		logger.InfoContext(ctx, "starting server", "port", conf.Server.Port)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.ErrorContext(ctx, "failed to start server", "error", err)
+			serverErr <- err
+			return
 		}
+		serverErr <- nil
 	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+
+	select {
+	case err := <-serverErr:
+		logger.ErrorContext(ctx, "server failed to start", "error", err)
+		os.Exit(1)
+	case <-quit:
+	}
 	logger.InfoContext(ctx, "shutting down server")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
