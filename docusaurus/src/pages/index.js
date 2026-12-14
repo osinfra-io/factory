@@ -87,6 +87,7 @@ const techLogoGroups = [
       {src: '/img/flux.svg', alt: 'Flux'},
       {src: '/img/agent-substrate.png', alt: 'Agent Substrate'},
       {src: '/img/kagent-logo-mark.png', alt: 'kagent'},
+      {src: '/img/backstage.svg', alt: 'Backstage'},
     ],
   },
   {
