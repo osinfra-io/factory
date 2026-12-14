@@ -13,7 +13,7 @@ metadata:
 
 spec:
   lifecycle: experimental
-  owner: inner-source
+  owner: factory
   system: backstage
   type: service
 
@@ -42,7 +42,7 @@ spec:
           title: Owner
           type: string
           description: Owner of the component, used for the Backstage catalog entity
-          ui:help: e.g. inner-source
+          ui:help: e.g. factory
 
   steps:
     - id: template
