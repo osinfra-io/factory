@@ -1,6 +1,3 @@
-import { sidebarConfig } from '@backstage/core-components';
-import logo from '../../assets/osinfra-icon.png';
+import logo from '../../assets/osinfra-mirko.png';
 
-export const LogoIcon = () => (
-  <img src={logo} alt="osinfra" height={sidebarConfig.logoHeight} />
-);
+export const LogoIcon = () => <img src={logo} alt="osinfra" />;
