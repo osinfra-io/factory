@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/google/go-github/v68 v68.0.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	k8s.io/api v0.37.3
 	k8s.io/apimachinery v0.37.3
 	k8s.io/client-go v0.37.3
