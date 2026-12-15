@@ -66,6 +66,13 @@ variable "authorization_flow_slug" {
   type        = string
 }
 
+variable "backstage_application_icon" {
+  default     = null
+  description = "Optional icon URL for the Backstage application"
+  nullable    = true
+  type        = string
+}
+
 variable "backstage_base_url" {
   default     = null
   description = "HTTPS origin of the Backstage application, or null to disable its OIDC provider"

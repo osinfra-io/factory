@@ -3,12 +3,19 @@
 
 locals {
   helm_values = {
+    commonAnnotations = local.oauth2_ca_checksum_annotation
     extraEnvs         = local.oauth2_extra_envs
     extraVolumeMounts = local.oauth2_extra_volume_mounts
     extraVolumes      = local.oauth2_extra_volumes
     web = {
       config = local.oauth2_web_config
     }
+  }
+
+  # The Flux Operator Pod never reloads SSL_CERT_FILE after startup, so changing the CA certificate's content must
+  # force a rolling restart; otherwise the Pod keeps trusting a superseded certificate once authentik's rotates.
+  oauth2_ca_checksum_annotation = var.oauth2_authentik_ca_certificate == null ? {} : {
+    "checksum/flux-oidc-ca" = sha256(var.oauth2_authentik_ca_certificate)
   }
 
   oauth2_ca_config_map_data = var.oauth2_authentik_ca_certificate == null ? {} : {

@@ -5,11 +5,12 @@ module "authentik_config" {
   source             = "../../../tofu/modules/kubernetes/authentik/config"
   application_groups = local.application_groups
 
-  application_launch_url = "https://dev.localhost/factory-health/auth"
-  application_name       = "Development"
-  application_slug       = "development-oidc"
-  authentik_url          = "https://authentik.localhost"
-  backstage_base_url     = "https://backstage.localhost"
+  application_launch_url     = "https://dev.localhost/factory-health/auth"
+  application_name           = "Development"
+  application_slug           = "development-oidc"
+  authentik_url              = "https://authentik.localhost"
+  backstage_application_icon = "https://docs.osinfra.io/img/authentik/applications/backstage.svg"
+  backstage_base_url         = "https://backstage.localhost"
   branding = {
     domain     = "authentik.localhost"
     flow_title = "Welcome to osinfra.io development!"
