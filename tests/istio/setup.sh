@@ -42,7 +42,7 @@ openssl req \
   -out "${WORK_DIR}/gateway-localhost.crt" \
   -subj "/CN=dev.localhost" \
   -x509 \
-  -days 1 \
+  -days 365 \
   >/dev/null 2>&1
 chmod 600 "${WORK_DIR}/gateway-localhost.key"
 
