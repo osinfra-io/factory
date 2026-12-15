@@ -6,6 +6,7 @@ resource "authentik_application" "backstage" {
     enabled = local.backstage_oidc_enabled
   }
 
+  meta_icon          = var.backstage_application_icon
   meta_launch_url    = var.backstage_base_url
   name               = "Backstage"
   policy_engine_mode = "all"
