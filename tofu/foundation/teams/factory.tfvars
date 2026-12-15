@@ -178,6 +178,7 @@ teams = {
 
         kagent = {
           database_version = "POSTGRES_16"
+          environments     = ["sandbox"]
           machine_tier     = "db-custom-1-3840"
           regions          = ["us-east1"]
         }

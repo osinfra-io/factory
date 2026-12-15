@@ -79,7 +79,7 @@ run "filters_the_declared_factory_resources" {
 
   assert {
     condition = var.environment == "sandbox" ? (
-      toset(keys(output.cloud_sql_instances)) == toset(["factory/agent-substrate", "factory/authentik", "factory/backstage"]) &&
+      toset(keys(output.cloud_sql_instances)) == toset(["factory/agent-substrate", "factory/authentik", "factory/backstage", "factory/kagent"]) &&
       toset(keys(output.regional_subnets["us-east1"])) == toset(["factory-us-east1-b", "factory-us-east1-c", "factory-us-east1-d"]) &&
       toset(keys(output.regional_subnets["us-east4"])) == toset(["factory-us-east4-a", "factory-us-east4-b", "factory-us-east4-c"])
       ) : (
