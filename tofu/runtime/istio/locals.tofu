@@ -57,28 +57,10 @@ locals {
 
   cloud_armor_external_hostname_deny_expression = "!has(request.headers['host']) || !request.headers['host'].lower().matches(${jsonencode(local.cloud_armor_allowed_hostname_regex)})"
 
-  # Cloud Armor limits each rule's CEL match expression to 10 function calls (has, matches,
-  # startsWith, etc.). A has()-per-scope and matches/startsWith/matches-per-scope expansion of
-  # these 3 scopes needs 13 calls including evaluatePreconfiguredWaf, which exceeds that limit.
-  # The single host-header presence check is hoisted out of the per-scope loop, and scopes that
-  # require the same methods share one request.method.matches() call instead of one each; both
-  # are algebraic regroupings ((A && C) || (B && C) == (A || B) && C), not a change in scope, and
-  # bring the call count to exactly 10.
-  cloud_armor_method_enforcement_exception_expression = "has(request.headers['host']) && (${join(" || ", [
-    for methods_key, scopes in local.cloud_armor_method_enforcement_exception_scopes :
-    "((${join(" || ", [
-      for scope in scopes :
-      "(request.headers['host'].matches(${jsonencode(scope.hostname_regex != "" ? scope.hostname_regex : format("^%s$", replace(scope.hostname, ".", "\\.")))}) && request.path.startsWith(${jsonencode(scope.path_prefix)}))"
-    ])}) && request.method.matches(${jsonencode(join("|", [for method in sort(tolist(scopes[0].methods)) : "^${method}$"]))}))"
-  ])})"
-
-  cloud_armor_method_enforcement_exception_scopes = {
-    for methods_key in distinct([for scope in local.cloud_armor_method_enforcement_exceptions : join(",", sort(tolist(scope.methods)))]) :
-    methods_key => [
-      for scope in local.cloud_armor_method_enforcement_exceptions :
-      scope if join(",", sort(tolist(scope.methods))) == methods_key
-    ]
-  }
+  cloud_armor_method_enforcement_exception_expression = join(" || ", [
+    for scope in local.cloud_armor_method_enforcement_exceptions :
+    "(has(request.headers['host']) && request.headers['host'].matches(${jsonencode(scope.hostname_regex != "" ? scope.hostname_regex : format("^%s$", replace(scope.hostname, ".", "\\.")))}) && request.path.startsWith(${jsonencode(scope.path_prefix)}) && request.method.matches(${jsonencode(join("|", [for method in sort(tolist(scope.methods)) : "^${method}$"]))}))"
+  ])
 
   cloud_armor_method_enforcement_exceptions = [
     {
