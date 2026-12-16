@@ -61,4 +61,12 @@ run "backstage_method_enforcement_exception" {
     )
     error_message = "Only Backstage API write methods should bypass method enforcement; other WAF checks must remain enabled."
   }
+
+  assert {
+    condition = length(regexall(
+      "(?:has|matches|startsWith|evaluatePreconfiguredWaf)\\(",
+      local.cloud_armor_waf_rule_expressions["methodenforcement-v33-stable"]
+    )) <= 10
+    error_message = "Cloud Armor rejects a rule's CEL match expression once it exceeds 10 function calls (has, matches, startsWith, evaluatePreconfiguredWaf, etc.); the method enforcement exception must stay within that limit as scopes are added."
+  }
 }
