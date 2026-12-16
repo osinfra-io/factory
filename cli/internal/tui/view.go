@@ -1009,7 +1009,16 @@ func (m Model) progressLines(ws floorclient.Workspace, cw int) []string {
 			lines = append(lines, "    "+dim.Render(l))
 		}
 	default:
-		lines = append(lines, ok.Render("✓ Dependencies ready"), work.Render("◐ Applying · "+ws.PhaseText()))
+		// PhaseText reports "Up to date" for the generic "Progressing" phase,
+		// which tofu-controller also reports while actively applying; shown
+		// next to "Applying" that reads as a contradiction, so it is dropped
+		// here and left to activityLines, which has the real apply detail.
+		applying := "◐ Applying"
+		if t := ws.PhaseText(); t != "Up to date" {
+			applying += " · " + t
+		}
+
+		lines = append(lines, ok.Render("✓ Dependencies ready"), work.Render(applying))
 		lines = append(lines, m.activityLines(ws, cw)...)
 	}
 
