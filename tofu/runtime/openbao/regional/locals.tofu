@@ -73,6 +73,25 @@ locals {
       }
     }
 
+    # OpenBao 2.7+ ships the gcpckms auto-unseal wrapper only as an external KMS
+    # plugin. Declare it as an OCI-distributed plugin so OpenBao downloads and
+    # registers it automatically on startup.
+    # https://openbao.org/docs/configuration/plugins/
+    plugin_auto_download     = true
+    plugin_directory         = "/openbao/data/plugins"
+    plugin_download_behavior = "fail"
+
+    plugin "kms" "gcpckms" {
+      image = "ghcr.io/openbao/openbao-plugin-kms-gcp:v0.1.1@sha256:8cdd065e849c9e2efa95806292d130b332976761e253a42723289ca6f9be3790"
+    }
+
+    seal "gcpckms" {
+      crypto_key = "${local.global.openbao_kms_seal.crypto_key}"
+      key_ring   = "${local.global.openbao_kms_seal.key_ring}"
+      project    = "${local.global.openbao_kms_seal.project}"
+      region     = "${local.global.openbao_kms_seal.region}"
+    }
+
     storage "raft" {
       path = "/openbao/data"
     }
