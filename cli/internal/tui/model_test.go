@@ -834,6 +834,10 @@ func TestProgressShowsApplyActivity(t *testing.T) {
 			t.Fatalf("missing %q in:\n%s", want, out)
 		}
 	}
+
+	if strings.Contains(out, "Applying · Up to date") {
+		t.Fatalf("applying should not be paired with the contradictory Up to date phase text:\n%s", out)
+	}
 }
 
 type renewer struct {
