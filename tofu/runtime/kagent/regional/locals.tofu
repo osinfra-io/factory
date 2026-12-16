@@ -9,7 +9,7 @@ locals {
       local.global.cloud_sql_service_account_email,
       local.postgres_credentials_checksum,
     ]
-    binary_path = "bash"
+    binary_path = "sh"
   }
 
   global = data.terraform_remote_state.global.outputs

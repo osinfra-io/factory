@@ -51,7 +51,7 @@ locals {
       local.global.cloud_sql_service_account_email,
       local.postgres_credentials_checksum,
     ]
-    binary_path = "bash"
+    binary_path = "sh"
   }
 
   terraform_remote_state_global_workspace = "runtime-agent-substrate-${coalesce(module.core_helpers.environment, "unsupported")}"
