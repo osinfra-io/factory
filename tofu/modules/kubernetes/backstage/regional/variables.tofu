@@ -26,7 +26,7 @@ variable "cloud_sql_connection_name" {
 }
 
 variable "cloud_sql_proxy_image" {
-  default     = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.38.6"
+  default     = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.3"
   description = "Cloud SQL Auth Proxy container image"
   type        = string
 }

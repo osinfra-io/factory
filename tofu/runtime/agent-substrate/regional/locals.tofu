@@ -1,5 +1,5 @@
 locals {
-  cloud_sql_proxy_image = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.38.6"
+  cloud_sql_proxy_image = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.3"
 
   global = data.terraform_remote_state.global.outputs
 
@@ -51,7 +51,7 @@ locals {
       local.global.cloud_sql_service_account_email,
       local.postgres_credentials_checksum,
     ]
-    binary_path = "bash"
+    binary_path = "sh"
   }
 
   terraform_remote_state_global_workspace = "runtime-agent-substrate-${coalesce(module.core_helpers.environment, "unsupported")}"

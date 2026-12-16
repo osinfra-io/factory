@@ -1,19 +1,3 @@
-# Kubernetes Namespace
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
-
-resource "kubernetes_namespace_v1" "kagent" {
-  for_each = local.instances
-
-  metadata {
-    # Substrate's NetworkPolicy admits only namespaces carrying this label to its API.
-    labels = {
-      "ate.dev/api-access" = "true"
-    }
-
-    name = local.namespace
-  }
-}
-
 # PostgreSQL connection secrets
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/secret_v1
 
@@ -22,7 +6,7 @@ resource "kubernetes_secret_v1" "postgres_owner" {
 
   metadata {
     name      = "kagent-postgres-owner"
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -35,7 +19,7 @@ resource "kubernetes_secret_v1" "postgres_read_write" {
 
   metadata {
     name      = "kagent-postgres-readwrite"
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -51,7 +35,7 @@ resource "kubernetes_secret_v1" "openai" {
 
   metadata {
     name      = "kagent-openai"
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -67,7 +51,7 @@ resource "kubernetes_config_map_v1" "postgres_setup" {
 
   metadata {
     name      = "${local.postgres_setup_job_name}-sql"
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -80,7 +64,7 @@ resource "kubernetes_secret_v1" "postgres_setup" {
 
   metadata {
     name      = "${local.postgres_setup_job_name}-env"
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = local.global.postgres_setup_env
@@ -97,7 +81,7 @@ resource "kubernetes_job_v1" "postgres_setup" {
 
   metadata {
     name      = local.postgres_setup_job_full_name
-    namespace = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   spec {
@@ -178,6 +162,6 @@ module "kagent" {
   for_each = local.instances
 
   controller_postrender = local.controller_postrender
-  namespace             = kubernetes_namespace_v1.kagent[each.key].metadata[0].name
+  namespace             = local.namespace
   substrate_namespace   = "ate-system"
 }

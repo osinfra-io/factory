@@ -31,6 +31,29 @@ run "platform_only" {
   }
 }
 
+run "kagent_label" {
+  command = plan
+
+  module {
+    source = "./namespaces"
+  }
+
+  variables {
+    namespaces = {
+      kagent = {
+        labels = {
+          "ate.dev/api-access" = "true"
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = kubernetes_namespace_v1.this["kagent"].metadata[0].labels["ate.dev/api-access"] == "true"
+    error_message = "The kagent namespace must carry the label Substrate's NetworkPolicy uses to admit its API callers."
+  }
+}
+
 run "disabled" {
   command = plan
 

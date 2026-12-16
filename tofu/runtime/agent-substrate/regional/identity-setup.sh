@@ -44,9 +44,9 @@ make_ca_pool egress-mitm-ca-pool ECDSAP256
 # rotating actor-id-ca-pool (deleting its Secret and rerunning this Job) also refreshes this
 # Secret, instead of leaving the egress gateway trusting a stale set of roots.
 actor_id_ca_roots=$(kubectl get secret actor-id-ca-pool --namespace="${NAMESPACE}" -o jsonpath='{.data.pool}' |
-  base64 --decode | jq -r '.CAs[].RootCertificateDER' |
+  base64 -d | jq -r '.CAs[].RootCertificateDER' |
   while IFS= read -r root_der; do
-    echo "${root_der}" | base64 --decode | openssl x509 -inform der -outform pem
+    echo "${root_der}" | base64 -d | openssl x509 -inform der -outform pem
   done)
 
 kubectl create secret generic actor-id-ca-certs --namespace="${NAMESPACE}" --from-literal="ca.crt=${actor_id_ca_roots}" \

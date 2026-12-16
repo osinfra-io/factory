@@ -1177,6 +1177,7 @@ spec:
       name: runtime-sandbox-backend
   dependsOn:
     - name: istio-us-east1-b-sandbox
+    - name: onboarding-us-east1-b-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
@@ -1227,6 +1228,7 @@ spec:
   dependsOn:
     - name: istio-us-east1-b-sandbox
     - name: agent-substrate-global-sandbox
+    - name: onboarding-us-east1-b-sandbox
     - name: podcertificate-controller-us-east1-b-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
@@ -1677,6 +1679,7 @@ spec:
         - bucket
     - kind: Secret
       name: floor-authentik-google-oauth
+      optional: true
       varsKeys:
         - google_oauth_client_secret
   workspace: runtime-authentik-config-sandbox
