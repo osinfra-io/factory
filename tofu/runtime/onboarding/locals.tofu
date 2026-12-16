@@ -3,6 +3,7 @@ locals {
     agentgateway = {
       labels = { "istio.io/dataplane-mode" = "ambient" }
     }
+    ate-system = {}
     authentik = {
       labels = { "istio.io/dataplane-mode" = "ambient" }
     }
@@ -10,7 +11,12 @@ locals {
     factory-factory-health = {
       labels = { "istio.io/dataplane-mode" = "ambient" }
     }
-    openbao = {}
+    kagent = {
+      # Substrate's NetworkPolicy admits only namespaces carrying this label to its API.
+      labels = { "ate.dev/api-access" = "true" }
+    }
+    openbao                          = {}
+    podcertificate-controller-system = {}
   }
 
   stage = "onboarding"

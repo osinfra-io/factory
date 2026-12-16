@@ -1,14 +1,3 @@
-# Kubernetes Namespace
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
-
-resource "kubernetes_namespace_v1" "agent_substrate" {
-  for_each = local.instances
-
-  metadata {
-    name = local.namespace
-  }
-}
-
 # RBAC for the one-time identity setup Job
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/service_account_v1
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_v1
@@ -19,7 +8,7 @@ resource "kubernetes_service_account_v1" "identity_setup" {
 
   metadata {
     name      = "agent-substrate-identity-setup"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 }
 
@@ -28,7 +17,7 @@ resource "kubernetes_role_v1" "identity_setup" {
 
   metadata {
     name      = "agent-substrate-identity-setup"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   rule {
@@ -43,7 +32,7 @@ resource "kubernetes_role_binding_v1" "identity_setup" {
 
   metadata {
     name      = "agent-substrate-identity-setup"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   role_ref {
@@ -55,7 +44,7 @@ resource "kubernetes_role_binding_v1" "identity_setup" {
   subject {
     kind      = "ServiceAccount"
     name      = kubernetes_service_account_v1.identity_setup[each.key].metadata[0].name
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 }
 
@@ -66,7 +55,7 @@ resource "kubernetes_config_map_v1" "identity_setup" {
 
   metadata {
     name      = "${local.identity_setup_job_name}-script"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -87,7 +76,7 @@ resource "kubernetes_job_v1" "identity_setup" {
 
   metadata {
     name      = local.identity_setup_job_full_name
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   spec {
@@ -144,7 +133,7 @@ resource "kubernetes_secret_v1" "postgres_owner" {
 
   metadata {
     name      = "substrate-postgres-owner"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -157,7 +146,7 @@ resource "kubernetes_secret_v1" "postgres_read_write" {
 
   metadata {
     name      = "substrate-postgres-readwrite"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -173,7 +162,7 @@ resource "kubernetes_config_map_v1" "postgres_setup" {
 
   metadata {
     name      = "${local.postgres_setup_job_name}-sql"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -186,7 +175,7 @@ resource "kubernetes_secret_v1" "postgres_setup" {
 
   metadata {
     name      = "${local.postgres_setup_job_name}-env"
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = local.global.postgres_setup_env
@@ -203,7 +192,7 @@ resource "kubernetes_job_v1" "postgres_setup" {
 
   metadata {
     name      = local.postgres_setup_job_full_name
-    namespace = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   spec {
@@ -284,7 +273,7 @@ module "agent_substrate" {
   for_each = local.instances
 
   ingress_allowed_spiffe_ids                  = ["spiffe://cluster.local/ns/kagent/sa/kagent-controller"]
-  namespace                                   = kubernetes_namespace_v1.agent_substrate[each.key].metadata[0].name
+  namespace                                   = local.namespace
   object_store_backend                        = "gcs"
   object_store_snapshot_location              = local.global.object_store_snapshot_location
   object_store_transfer_service_account_email = local.global.object_store_transfer_service_account_email

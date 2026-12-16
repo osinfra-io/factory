@@ -1,14 +1,3 @@
-# Kubernetes Namespace
-# https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/namespace_v1
-
-resource "kubernetes_namespace_v1" "podcertificate_controller" {
-  for_each = local.instances
-
-  metadata {
-    name = local.namespace
-  }
-}
-
 # RBAC for the one-time CA pool setup Job
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/service_account_v1
 # https://search.opentofu.org/provider/hashicorp/kubernetes/latest/docs/resources/role_v1
@@ -19,7 +8,7 @@ resource "kubernetes_service_account_v1" "setup" {
 
   metadata {
     name      = "podcertificate-controller-setup"
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 }
 
@@ -28,7 +17,7 @@ resource "kubernetes_role_v1" "setup" {
 
   metadata {
     name      = "podcertificate-controller-setup"
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   rule {
@@ -43,7 +32,7 @@ resource "kubernetes_role_binding_v1" "setup" {
 
   metadata {
     name      = "podcertificate-controller-setup"
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   role_ref {
@@ -55,7 +44,7 @@ resource "kubernetes_role_binding_v1" "setup" {
   subject {
     kind      = "ServiceAccount"
     name      = kubernetes_service_account_v1.setup[each.key].metadata[0].name
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 }
 
@@ -66,7 +55,7 @@ resource "kubernetes_config_map_v1" "setup" {
 
   metadata {
     name      = "${local.setup_job_name}-script"
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   data = {
@@ -83,7 +72,7 @@ resource "kubernetes_job_v1" "setup" {
 
   metadata {
     name      = local.setup_job_full_name
-    namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+    namespace = local.namespace
   }
 
   spec {
@@ -144,5 +133,5 @@ module "podcertificate_controller" {
 
   for_each = local.instances
 
-  namespace = kubernetes_namespace_v1.podcertificate_controller[each.key].metadata[0].name
+  namespace = local.namespace
 }
