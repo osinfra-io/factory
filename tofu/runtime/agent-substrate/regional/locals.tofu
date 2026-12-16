@@ -1,5 +1,5 @@
 locals {
-  cloud_sql_proxy_image = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.38.6"
+  cloud_sql_proxy_image = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.3"
 
   global = data.terraform_remote_state.global.outputs
 
