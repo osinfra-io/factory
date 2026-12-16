@@ -1677,6 +1677,7 @@ spec:
         - bucket
     - kind: Secret
       name: floor-authentik-google-oauth
+      optional: true
       varsKeys:
         - google_oauth_client_secret
   workspace: runtime-authentik-config-sandbox
