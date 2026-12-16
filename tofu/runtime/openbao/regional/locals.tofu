@@ -73,13 +73,6 @@ locals {
       }
     }
 
-    seal "gcpckms" {
-      crypto_key = "${local.global.openbao_kms_seal.crypto_key}"
-      key_ring   = "${local.global.openbao_kms_seal.key_ring}"
-      project    = "${local.global.openbao_kms_seal.project}"
-      region     = "${local.global.openbao_kms_seal.region}"
-    }
-
     storage "raft" {
       path = "/openbao/data"
     }
