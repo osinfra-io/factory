@@ -6,7 +6,7 @@ resource "authentik_application" "backstage" {
     enabled = local.backstage_oidc_enabled
   }
 
-  group              = "Global"
+  group              = "Zonal: us-east1-b"
   meta_icon          = var.backstage_application_icon
   meta_launch_url    = var.backstage_base_url
   name               = "Backstage"
@@ -61,7 +61,7 @@ resource "authentik_application" "openbao" {
     enabled = local.openbao_oidc_enabled
   }
 
-  group             = "Global"
+  group             = "Zonal: us-east1-b"
   meta_icon         = var.openbao_application_icon
   name              = "OpenBao"
   protocol_provider = authentik_provider_oauth2.openbao.id
