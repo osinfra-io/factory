@@ -54,8 +54,10 @@ locals {
       for location in var.locations : "factory-health-${location}" => {
         group       = "Zonal: ${location}"
         groups      = ["all"]
-        hidden      = true
         host        = "https://${location}.${local.team_hostname}"
+        icon        = "https://docs.osinfra.io/img/mirko-transparent.png"
+        launch_url  = "https://${location}.${local.team_hostname}/factory-health/auth"
+        name        = "factory-health"
         policy_name = "${var.team}-browser-access"
       }
     },
