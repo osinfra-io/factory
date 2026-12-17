@@ -3,6 +3,13 @@ terraform {
     authentik = {
       source = "goauthentik/authentik"
     }
+
+    # Resolves the OAuth source property mapping IDs needed by the recovery imports in
+    # import.tofu; the authentik provider has no data source for that resource type. Remove
+    # once those imports are no longer needed.
+    http = {
+      source = "hashicorp/http"
+    }
   }
 }
 
