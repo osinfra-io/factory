@@ -280,12 +280,22 @@ locals {
 
   # The gateway domain set as it was before flux_hostname_output moved from the team zone to the
   # environment zone, kept alive so its certificate is never deleted while still in use.
+  #
+  # The gateway domain set as it was before kagent_hostname_output was added, kept alive so its
+  # certificate is never deleted while still in use. Remove once the load balancer has
+  # reconciled onto the certificate that includes kagent_hostname_output.
   gateway_retained_domain_sets = [
     [
       trimsuffix(local.assembly.team_dns[var.team].dns_name, "."),
       "flux.${trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")}",
       "agentgateway.${local.environment_domain}",
       "authentik.${local.environment_domain}",
+    ],
+    [
+      trimsuffix(local.assembly.team_dns[var.team].dns_name, "."),
+      "agentgateway.${local.environment_domain}",
+      "authentik.${local.environment_domain}",
+      local.flux_hostname_output,
     ]
   ]
 
