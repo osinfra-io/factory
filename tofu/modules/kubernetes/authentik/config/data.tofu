@@ -72,8 +72,4 @@ data "authentik_stage" "authentication_stages" {
 # authentik Users Data Source
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/data-sources/users
 
-data "authentik_users" "google" {
-  lifecycle {
-    enabled = local.application_groups_requested
-  }
-}
+data "authentik_users" "all" {}

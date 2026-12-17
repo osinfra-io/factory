@@ -34,6 +34,13 @@ locals {
 
   all_group_name = "all"
 
+  # Every active user, regardless of how the account was provisioned (Google enrollment, the
+  # bootstrap superuser, or otherwise), so Factory Health stays visible to everyone who can log
+  # in, not only accounts the enrollment flow happened to add at creation time.
+  all_group_user_ids = [
+    for user in data.authentik_users.all.users : user.pk if user.is_active
+  ]
+
   application_group_attributes = {
     for key, group in var.application_groups : key => jsonencode({
       description = group.description
@@ -477,10 +484,10 @@ locals {
     for user in local.google_verified_users : user.email => user.pk
   }
 
-  google_verified_users = local.application_groups_requested ? [
-    for user in data.authentik_users.google.users : user
+  google_verified_users = [
+    for user in data.authentik_users.all.users : user
     if try(jsondecode(user.attributes).osinfra_google_email, "") == user.email && user.is_active
-  ] : []
+  ]
 
   flux_client_id_output = local.flux_oidc_enabled ? authentik_provider_oauth2.flux.client_id : null
 

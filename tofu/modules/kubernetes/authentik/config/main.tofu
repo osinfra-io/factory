@@ -225,11 +225,12 @@ resource "authentik_flow_stage_binding" "google_enrollment_login" {
 # authentik Group
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/group
 
-# Every user provisioned through any authentik source (not just Google) lands here by default;
-# route_auth_policies can grant baseline access platform-wide by requiring this group.
+# Every active user (regardless of provisioning source) belongs here; route_auth_policies can
+# grant baseline access platform-wide by requiring this group.
 resource "authentik_group" "all" {
   is_superuser = false
   name         = local.all_group_name
+  users        = local.all_group_user_ids
 }
 
 resource "authentik_group" "application" {
