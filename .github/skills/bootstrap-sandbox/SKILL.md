@@ -26,7 +26,7 @@ bash bootstrap/prepare.sh
 
 Pass `development` or `production` to prepare that environment's `bootstrap-<environment>` namespace, seed, and Foundation stage instead; the stages, workspace names, and review process are the same with the environment in place of `sandbox`.
 
-This validates access, creates the `bootstrap-sandbox` namespace and encrypted runner secrets, and registers the seed and Foundation Terraform objects with Flux. It does **not** approve or apply cloud changes. If the seed is already Ready, rerunning the script refreshes the short-lived Google credential and prepares the Foundation stage's KMS-backed state encryption.
+This validates access, creates the `bootstrap-sandbox` namespace and encrypted runner secrets, and registers the seed and Foundation Terraform objects with Flux, along with the Assembly and Runtime `Kustomization`s that chain off them (`floor/config/assembly-sandbox.yaml`, `floor/config/runtime-sandbox.yaml`). It does **not** approve or apply cloud changes for any of them. If the seed is already Ready, rerunning the script refreshes the short-lived Google credential and prepares the Foundation stage's KMS-backed state encryption.
 
 Expose the bootstrap namespace through the local Floor API:
 
@@ -126,4 +126,4 @@ Stop on plan errors, unexpected replacements or deletions, missing state, or an 
 
 ## Scope boundary
 
-This bootstrap covers the Sandbox seed and Foundation stage for the Factory team. It does not create GKE, networking, team projects, or Development and Production environments. Stop after the configured Sandbox stages are Ready and report the remaining handoff work; do not expand scope to those later stages.
+This bootstrap covers the Sandbox seed and Foundation stage for the Factory team. `prepare.sh` also registers the Assembly and Runtime Kustomizations with Flux so their Terraform objects exist to review, but reviewing and approving them is not part of this flow; it does not create GKE, networking, team projects, or Development and Production environments. Stop after the configured Sandbox stages are Ready and report the remaining handoff work; do not expand scope to those later stages.

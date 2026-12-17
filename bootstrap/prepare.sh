@@ -55,8 +55,12 @@ if ! branch_revision="$(git -C "${REPO_DIR}" ls-remote --heads origin \
 fi
 [ "${branch_revision}" = "$(git -C "${REPO_DIR}" rev-parse HEAD)" ] ||
   fail "push the current commit to origin/${FLOOR_CONFIG_BRANCH}; Flux fetches the bootstrap source from GitHub"
-[ -z "$(git -C "${REPO_DIR}" status --porcelain -- bootstrap floor/config/"${STAGE}")" ] ||
-  fail "commit and push bootstrap and floor/config/${STAGE} before preparing"
+dirty_paths=(bootstrap "floor/config/${STAGE}" "floor/config/assembly-${ENVIRONMENT}.yaml" "floor/config/assembly-${ENVIRONMENT}")
+if [ -f "${REPO_DIR}/floor/config/runtime-${ENVIRONMENT}.yaml" ]; then
+  dirty_paths+=("floor/config/runtime-${ENVIRONMENT}.yaml" "floor/config/runtime-${ENVIRONMENT}")
+fi
+[ -z "$(git -C "${REPO_DIR}" status --porcelain -- "${dirty_paths[@]}")" ] ||
+  fail "commit and push bootstrap, floor/config/${STAGE}, assembly and runtime config before preparing"
 
 kubectl get deployment tofu-controller --namespace=flux-system >/dev/null ||
   fail "the local Flux floor must already be running"
@@ -199,7 +203,15 @@ spec:
   wait: false
 YAML
 
-echo "${ENVIRONMENT} bootstrap registered; no cloud apply was approved."
+# Assembly and Runtime are separate Flux Kustomizations (floor/config/assembly-<environment>.yaml,
+# floor/config/runtime-<environment>.yaml) that chain off this stage via dependsOn. Registering
+# them here only lets Flux plan their Terraform objects; approving any plan is still a human step.
+kubectl apply --filename="${REPO_DIR}/floor/config/assembly-${ENVIRONMENT}.yaml" >/dev/null
+if [ -f "${REPO_DIR}/floor/config/runtime-${ENVIRONMENT}.yaml" ]; then
+  kubectl apply --filename="${REPO_DIR}/floor/config/runtime-${ENVIRONMENT}.yaml" >/dev/null
+fi
+
+echo "${ENVIRONMENT} bootstrap, assembly and runtime Kustomizations registered; no cloud apply was approved."
 echo "From the Factory repository root, run FLOOR_ADDITIONAL_NAMESPACES=${NAMESPACE} tests/floor/setup.sh to expose it through floor-api."
 echo "Review ${NAMESPACE}/${STAGE} through the floor's get_workspace and pending_approvals tools; a human must approve."
 echo "Rerun this script before approving if the Google access token has expired."
