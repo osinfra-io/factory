@@ -47,9 +47,10 @@ run "flux_oidc_provider" {
       authentik_application.flux_regional["us-east1-b"].slug == "flux-us-east1-b" &&
       authentik_application.flux_regional["us-east1-b"].group == "Zonal: us-east1-b" &&
       authentik_application.flux_regional["us-east1-b"].meta_launch_url == "https://us-east1-b.flux.example.com/" &&
-      tostring(authentik_application.flux_regional["us-east1-b"].protocol_provider) == authentik_provider_oauth2.flux.id
+      tostring(authentik_application.flux_regional["us-east1-b"].protocol_provider) == authentik_provider_oauth2.flux_regional["us-east1-b"].id &&
+      authentik_provider_oauth2.flux_regional["us-east1-b"].client_id == "flux-us-east1-b"
     )
-    error_message = "Each Flux regional hostname must get its own Zonal dashboard tile on the shared Flux OIDC provider."
+    error_message = "Each Flux regional hostname must get its own Zonal dashboard tile backed by its own dedicated OIDC provider, since authentik requires a unique provider per application."
   }
 
   assert {
@@ -65,5 +66,13 @@ run "flux_oidc_provider" {
       ])
     )
     error_message = "The Flux OIDC provider must allow only its exact OAuth2 callback URI."
+  }
+
+  assert {
+    condition = (
+      length(authentik_provider_oauth2.flux_regional["us-east1-b"].allowed_redirect_uris) == 1 &&
+      authentik_provider_oauth2.flux_regional["us-east1-b"].allowed_redirect_uris[0].url == "https://us-east1-b.flux.example.com/oauth2/callback"
+    )
+    error_message = "A Flux regional OIDC provider must allow only its own zone's OAuth2 callback URI."
   }
 }
