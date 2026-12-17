@@ -22,12 +22,12 @@ import {
 # once a plan shows no remaining changes for these resources.
 
 import {
-  id = data.authentik_flow.import_google_authentication.id
+  id = "google-source-authentication"
   to = module.authentik_config.authentik_flow.google_authentication
 }
 
 import {
-  id = data.authentik_flow.import_google_enrollment.id
+  id = "google-source-enrollment"
   to = module.authentik_config.authentik_flow.google_enrollment
 }
 

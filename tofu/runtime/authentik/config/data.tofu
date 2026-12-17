@@ -4,15 +4,9 @@ data "authentik_brand" "built_in" {
 
 # The following authentik_* and http data sources resolve the IDs of 15 objects an interrupted
 # apply created live in authentik without recording them in state. They support the recovery
-# imports in import.tofu; remove them together once those imports are no longer needed.
-
-data "authentik_flow" "import_google_authentication" {
-  slug = "google-source-authentication"
-}
-
-data "authentik_flow" "import_google_enrollment" {
-  slug = "google-source-enrollment"
-}
+# imports in import.tofu; remove them together once those imports are no longer needed. The two
+# flows are imported by slug literal instead (see import.tofu); the authentik_flow resource reads
+# itself back by slug, not by the pk a data source would resolve.
 
 data "authentik_group" "import_authentik_admins" {
   name = "factory: Authentik Admins"
