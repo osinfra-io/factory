@@ -25,11 +25,16 @@ mock_provider "terraform" {
   mock_data "terraform_remote_state" {
     defaults = {
       outputs = {
+        environment_domain               = "sb.osinfra.io"
+        environment_public_dns_zone_name = "sb-osinfra-io"
         gateway_dns = {
           "factory.sb.osinfra.io" = {
             managed_zone = "factory-sandbox"
             project      = "factory-dns"
           }
+        }
+        shared_vpc = {
+          host_project_id = "factory-dns"
         }
         team_hostname = "factory.sb.osinfra.io"
         workload_projects = {
@@ -112,7 +117,7 @@ run "backstage_database" {
       google_service_account_iam_member.backstage_cloud_sql_workload_identity.member == "serviceAccount:factory-sandbox.svc.id.goog[backstage/backstage]" &&
       output.cloud_sql_connection_name == "factory-sandbox:us-east1:backstage-primary" &&
       output.ingress_address_name == "backstage-us-east1-b" &&
-      google_dns_record_set.backstage.name == "backstage.factory.sb.osinfra.io." &&
+      google_dns_record_set.backstage.name == "backstage.sb.osinfra.io." &&
       google_dns_record_set.backstage.rrdatas == tolist(["192.0.2.1"])
     )
     error_message = "Backstage must use its primary Cloud SQL database, dedicated Workload Identity, and persistent ingress address and DNS."

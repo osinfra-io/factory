@@ -51,7 +51,7 @@ locals {
 
   authentik_hostname = "authentik.${local.environment_domain}"
 
-  backstage_hostname = "backstage.${local.team_hostname_output}"
+  backstage_hostname = "backstage.${local.environment_domain}"
 
   cloud_armor_allowed_hostname_regex = "^(?:[a-z0-9-]+\\.)*osinfra\\.io\\.?(?::[0-9]+)?$"
 
@@ -242,14 +242,10 @@ locals {
 
   environment_zone_name = replace(local.environment_domain, ".", "-")
 
-  flux_hostname_output = "flux.${local.team_hostname_output}"
+  flux_hostname_output = "flux.${local.environment_domain}"
 
   gateway_dns = {
     (trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")) = {
-      managed_zone = local.assembly.team_dns[var.team].name
-      project      = local.assembly.shared_vpc.host_project_id
-    }
-    (local.flux_hostname_output) = {
       managed_zone = local.assembly.team_dns[var.team].name
       project      = local.assembly.shared_vpc.host_project_id
     }
@@ -258,6 +254,10 @@ locals {
       project      = local.assembly.shared_vpc.host_project_id
     }
     "authentik.${local.environment_domain}" = {
+      managed_zone = local.environment_zone_name
+      project      = local.assembly.shared_vpc.host_project_id
+    }
+    (local.flux_hostname_output) = {
       managed_zone = local.environment_zone_name
       project      = local.assembly.shared_vpc.host_project_id
     }

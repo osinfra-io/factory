@@ -8,6 +8,16 @@ output "authentik_hostname" {
   value       = local.authentik_hostname
 }
 
+output "environment_domain" {
+  description = "Shared public domain for environment-wide hostnames"
+  value       = local.environment_domain
+}
+
+output "environment_public_dns_zone_name" {
+  description = "Managed zone holding environment-wide shared service DNS records"
+  value       = local.environment_zone_name
+}
+
 output "gateway_dns" {
   description = "Public hosts served by the Istio gateway and the zones that hold their records"
   value       = local.gateway_dns
@@ -46,11 +56,6 @@ output "openbao_mci_global_address" {
 output "openbao_mci_ssl_certificate_name" {
   description = "The name of the SSL certificate for the OpenBao multi-cluster ingress"
   value       = google_compute_managed_ssl_certificate.openbao_mci.name
-}
-
-output "openbao_public_dns_zone_name" {
-  description = "Managed zone holding the OpenBao DNS records"
-  value       = local.environment_zone_name
 }
 
 output "shared_ingress_policy_name" {

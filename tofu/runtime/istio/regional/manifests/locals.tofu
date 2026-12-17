@@ -89,7 +89,7 @@ locals {
 
   flux_namespace = "flux-system"
 
-  flux_hostname = "flux.${local.global.team_hostname}"
+  flux_hostname = "flux.${local.global.environment_domain}"
 
   flux_regional_hostname = "${local.location}.${local.flux_hostname}"
 

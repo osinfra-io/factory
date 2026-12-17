@@ -289,6 +289,12 @@ variable "flux_hostname" {
   }
 }
 
+variable "flux_regional_hostnames" {
+  default     = {}
+  description = "Zone-prefixed Flux Web UI hostnames, keyed by zone, that get their own Zonal dashboard tile"
+  type        = map(string)
+}
+
 variable "invalidation_flow_slug" {
   default     = "default-provider-invalidation-flow"
   description = "The slug of the authentik invalidation flow to use for the providers"

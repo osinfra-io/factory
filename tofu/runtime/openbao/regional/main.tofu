@@ -40,7 +40,7 @@ resource "google_compute_global_address" "openbao_ingress" {
 resource "google_dns_record_set" "openbao_zonal" {
   for_each = local.instances
 
-  managed_zone = local.global.openbao_public_dns_zone_name
+  managed_zone = local.global.environment_public_dns_zone_name
   name         = local.google_dns_record_set_openbao_zonal_name
   project      = local.global.shared_vpc_host_project_id
   rrdatas      = [google_compute_global_address.openbao_ingress[each.key].address]

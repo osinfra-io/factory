@@ -81,6 +81,17 @@ resource "authentik_application" "flux" {
   slug              = "flux"
 }
 
+resource "authentik_application" "flux_regional" {
+  for_each = local.flux_oidc_enabled ? var.flux_regional_hostnames : {}
+
+  group             = "Zonal: ${each.key}"
+  meta_icon         = var.flux_application_icon
+  meta_launch_url   = "https://${each.value}/"
+  name              = "Flux"
+  protocol_provider = authentik_provider_oauth2.flux.id
+  slug              = "flux-${each.key}"
+}
+
 # authentik Brand
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/brand
 

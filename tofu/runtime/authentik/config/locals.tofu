@@ -16,7 +16,7 @@ locals {
 
   authentik_url = "https://${local.authentik_hostname}"
 
-  backstage_base_url = "https://backstage.${local.team_hostname}"
+  backstage_base_url = "https://backstage.${local.environment_domain}"
 
   brand_title = module.core_helpers.environment == "production" ? "osinfra.io" : "osinfra.io | ${title(module.core_helpers.environment)}"
 
@@ -61,13 +61,19 @@ locals {
     },
   )
 
+  environment_domain = local.istio_global.environment_domain
+
   flow_title = module.core_helpers.environment == "production" ? "Welcome to osinfra.io!" : "Welcome to osinfra.io ${module.core_helpers.environment}!"
 
   flux_additional_redirect_uris = toset([
     for location in var.locations : "https://${location}.${local.flux_hostname}/oauth2/callback"
   ])
 
-  flux_hostname = "flux.${local.team_hostname}"
+  flux_hostname = "flux.${local.environment_domain}"
+
+  flux_regional_hostnames = {
+    for location in var.locations : location => "${location}.${local.flux_hostname}"
+  }
 
   google_oauth_enabled = var.google_oauth_client_id != "" && nonsensitive(var.google_oauth_client_secret != "")
 
