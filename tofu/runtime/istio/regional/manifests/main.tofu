@@ -127,6 +127,11 @@ resource "kubernetes_manifest" "istio_telemetry" {
 resource "kubernetes_namespace_v1" "flux_system" {
   for_each = local.instances
 
+  # Labels and annotations are applied and owned by the Flux Operator after bootstrap.
+  lifecycle {
+    ignore_changes = [metadata[0].annotations, metadata[0].labels]
+  }
+
   metadata {
     name = local.flux_namespace
   }
