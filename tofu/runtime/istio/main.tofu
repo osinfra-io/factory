@@ -1,8 +1,10 @@
 module "istio" {
   source = "../../modules/kubernetes/istio"
 
-  gateway_dns = local.gateway_dns
-  project     = local.assembly.workload_projects[var.team].id
+  gateway_attach_retained_certificates = local.gateway_attach_retained_certificates
+  gateway_dns                          = local.gateway_dns
+  gateway_retained_domain_sets         = local.gateway_retained_domain_sets
+  project                              = local.assembly.workload_projects[var.team].id
 }
 
 # OpenBao has a dedicated global multi-cluster ingress, separate from the Istio mesh gateway.

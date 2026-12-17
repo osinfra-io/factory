@@ -244,6 +244,15 @@ locals {
 
   flux_hostname_output = "flux.${local.environment_domain}"
 
+  # Whether the retained certificate below stays attached to the load balancer. Moving Flux's
+  # hostname to the environment domain rotates the shared gateway certificate in three
+  # deployments, each finished before the next: (1) keep this true so both certificates stay
+  # attached while the new one provisions; (2) once the new certificate is ACTIVE, set this false
+  # so the old certificate detaches but stays declared; (3) after the load balancer has
+  # reconciled, remove gateway_retained_domain_sets (and this local) so the old certificate is
+  # deleted.
+  gateway_attach_retained_certificates = true
+
   gateway_dns = {
     (trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")) = {
       managed_zone = local.assembly.team_dns[var.team].name
@@ -262,6 +271,17 @@ locals {
       project      = local.assembly.shared_vpc.host_project_id
     }
   }
+
+  # The gateway domain set as it was before flux_hostname_output moved from the team zone to the
+  # environment zone, kept alive so its certificate is never deleted while still in use.
+  gateway_retained_domain_sets = [
+    [
+      trimsuffix(local.assembly.team_dns[var.team].dns_name, "."),
+      "flux.${trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")}",
+      "agentgateway.${local.environment_domain}",
+      "authentik.${local.environment_domain}",
+    ]
+  ]
 
   google_dns_record_set_openbao_mci_name = "${local.openbao_hostname}."
 
