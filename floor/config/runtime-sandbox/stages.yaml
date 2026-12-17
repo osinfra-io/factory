@@ -1766,6 +1766,11 @@ spec:
     kind: GitRepository
     name: foundation-source
   storeReadablePlan: json
+  # TODO: the placeholder sync target only exists on this feature branch; remove this
+  # override (reverting to sync_ref's committed refs/heads/main default) once it merges.
+  vars:
+    - name: sync_ref
+      value: refs/heads/bootstrap-sandbox-gcp
   varsFrom:
     - kind: ConfigMap
       name: foundation-bootstrap-backend
@@ -1858,6 +1863,11 @@ spec:
     kind: GitRepository
     name: foundation-source
   storeReadablePlan: json
+  # TODO: the placeholder sync target only exists on this feature branch; remove this
+  # override (reverting to sync_ref's committed refs/heads/main default) once it merges.
+  vars:
+    - name: sync_ref
+      value: refs/heads/bootstrap-sandbox-gcp
   varsFrom:
     - kind: ConfigMap
       name: foundation-bootstrap-backend
