@@ -954,6 +954,10 @@ spec:
   dependsOn:
     - name: cert-manager-us-east4-a-sandbox
     - name: istio-global-sandbox
+  # TODO: OpenBao is moving to a single zone (us-east1-b) like Backstage. This
+  # produces a reviewed destroy plan; once it is approved and applied, delete
+  # this entire stage block instead of reverting this flag.
+  destroy: true
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
