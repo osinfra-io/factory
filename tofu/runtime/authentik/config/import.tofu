@@ -17,7 +17,7 @@ import {
 }
 
 # Recovery imports: an earlier authentik-config-sandbox apply was interrupted after creating
-# these 15 objects live in authentik but before Terraform recorded them in state. Remove this
+# these objects live in authentik but before Terraform recorded them in state. Remove this
 # block, and the matching data sources in data.tofu and the http provider in providers.tofu,
 # once a plan shows no remaining changes for these resources.
 
@@ -94,4 +94,29 @@ import {
 import {
   id = data.authentik_stage.import_google_enrollment_user_write.id
   to = module.authentik_config.authentik_stage_user_write.google_enrollment
+}
+
+import {
+  id = "google"
+  to = module.authentik_config.authentik_source_oauth.google
+}
+
+import {
+  id = jsondecode(data.http.import_google_authentication_binding.response_body).results[0].pk
+  to = module.authentik_config.authentik_flow_stage_binding.google_authentication
+}
+
+import {
+  id = jsondecode(data.http.import_google_authentication_login_binding.response_body).results[0].pk
+  to = module.authentik_config.authentik_flow_stage_binding.google_authentication_login
+}
+
+import {
+  id = jsondecode(data.http.import_google_enrollment_binding.response_body).results[0].pk
+  to = module.authentik_config.authentik_flow_stage_binding.google_enrollment
+}
+
+import {
+  id = jsondecode(data.http.import_google_enrollment_login_binding.response_body).results[0].pk
+  to = module.authentik_config.authentik_flow_stage_binding.google_enrollment_login
 }
