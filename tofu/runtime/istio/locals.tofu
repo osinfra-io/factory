@@ -244,6 +244,8 @@ locals {
 
   flux_hostname_output = "flux.${local.environment_domain}"
 
+  kagent_hostname_output = "kagent.${local.environment_domain}"
+
   # Whether the retained certificate below stays attached to the load balancer. Moving Flux's
   # hostname to the environment domain rotates the shared gateway certificate in three
   # deployments, each finished before the next: (1) keep this true so both certificates stay
@@ -267,6 +269,10 @@ locals {
       project      = local.assembly.shared_vpc.host_project_id
     }
     (local.flux_hostname_output) = {
+      managed_zone = local.environment_zone_name
+      project      = local.assembly.shared_vpc.host_project_id
+    }
+    (local.kagent_hostname_output) = {
       managed_zone = local.environment_zone_name
       project      = local.assembly.shared_vpc.host_project_id
     }

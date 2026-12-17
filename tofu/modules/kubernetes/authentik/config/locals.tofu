@@ -516,6 +516,33 @@ locals {
     ],
   ) : []
 
+  kagent_client_id_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_id : null
+
+  kagent_client_secret_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_secret : null
+
+  kagent_issuer_url = local.kagent_oidc_enabled ? "${local.authentik_base_url}/application/o/kagent/" : null
+
+  # Without a launch URL, authentik's application tile falls back to its own o/kagent/ endpoint,
+  # which 404s outside an active OAuth2 flow; point it at the kagent UI instead.
+  kagent_launch_url = local.kagent_oidc_enabled ? "https://${var.kagent_hostname}/" : null
+
+  kagent_oidc_enabled = var.kagent_hostname != null
+
+  kagent_redirect_uris = local.kagent_oidc_enabled ? concat(
+    [{
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "https://${var.kagent_hostname}/oauth2/callback"
+    }],
+    [
+      for uri in var.kagent_additional_redirect_uris : {
+        matching_mode     = "strict"
+        redirect_uri_type = "authorization"
+        url               = uri
+      }
+    ],
+  ) : []
+
   # Per-provider issuer mode: the issuer and JWKS live under the application slug.
   # https://docs.goauthentik.io/add-secure-apps/providers/oauth2
   issuer_url = var.gateway_oidc_enabled ? "${local.authentik_base_url}/application/o/${var.application_slug}/" : null

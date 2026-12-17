@@ -92,6 +92,30 @@ resource "authentik_application" "flux_regional" {
   slug              = "flux-${each.key}"
 }
 
+resource "authentik_application" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  group             = "Global"
+  meta_icon         = var.kagent_application_icon
+  meta_launch_url   = local.kagent_launch_url
+  name              = "kagent"
+  protocol_provider = authentik_provider_oauth2.kagent.id
+  slug              = "kagent"
+}
+
+resource "authentik_application" "kagent_regional" {
+  for_each = local.kagent_oidc_enabled ? var.kagent_regional_hostnames : {}
+
+  group             = "Zonal: ${each.key}"
+  meta_icon         = var.kagent_application_icon
+  meta_launch_url   = "https://${each.value}/"
+  name              = "kagent"
+  protocol_provider = authentik_provider_oauth2.kagent_regional[each.key].id
+  slug              = "kagent-${each.key}"
+}
+
 # authentik Brand
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/brand
 
@@ -522,6 +546,63 @@ resource "authentik_provider_oauth2" "flux_regional" {
   invalidation_flow  = data.authentik_flow.invalidation.id
   issuer_mode        = "per_provider"
   name               = "flux-${each.key}"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
+}
+
+resource "authentik_provider_oauth2" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  allowed_redirect_uris = local.kagent_redirect_uris
+  authorization_flow    = data.authentik_flow.authorization.id
+  client_id             = "kagent"
+  client_type           = "confidential"
+  grant_types           = ["authorization_code", "refresh_token"]
+  invalidation_flow     = data.authentik_flow.invalidation.id
+  issuer_mode           = "per_provider"
+  name                  = "kagent"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
+}
+
+# authentik enforces a one-to-one Application-to-Provider relationship, so the Zonal dashboard
+# tiles below can't share authentik_provider_oauth2.kagent with the Global tile. kagent's actual
+# OIDC login (tofu/runtime/kagent/regional/main.tofu) only ever consumes that shared provider's
+# client ID and secret across every zone, so these per-zone providers back their tile's required
+# protocol_provider field and are never used for authentication.
+resource "authentik_provider_oauth2" "kagent_regional" {
+  for_each = local.kagent_oidc_enabled ? var.kagent_regional_hostnames : {}
+
+  allowed_redirect_uris = [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "https://${each.value}/oauth2/callback"
+  }]
+  authorization_flow = data.authentik_flow.authorization.id
+  client_id          = "kagent-${each.key}"
+  client_type        = "confidential"
+  grant_types        = ["authorization_code", "refresh_token"]
+  invalidation_flow  = data.authentik_flow.invalidation.id
+  issuer_mode        = "per_provider"
+  name               = "kagent-${each.key}"
 
   property_mappings = [
     data.authentik_property_mapping_provider_scope.openid.id,

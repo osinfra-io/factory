@@ -1,4 +1,8 @@
 locals {
+  authentik_config = data.terraform_remote_state.authentik_config.outputs
+
+  authentik_config_workspace = "runtime-authentik-config-${coalesce(module.core_helpers.environment, "unsupported")}"
+
   cloud_sql_proxy_image = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.3"
 
   controller_postrender = {
@@ -13,6 +17,12 @@ locals {
   }
 
   global = data.terraform_remote_state.global.outputs
+
+  environment_domain = data.terraform_remote_state.istio_global.outputs.environment_domain
+
+  kagent_base_url = "https://${local.kagent_hostname}"
+
+  kagent_hostname = "${local.location}.kagent.${local.environment_domain}"
 
   namespace = "kagent"
 
@@ -39,4 +49,6 @@ locals {
   stage = "kagent"
 
   terraform_remote_state_global_workspace = "runtime-kagent-${coalesce(module.core_helpers.environment, "unsupported")}"
+
+  terraform_remote_state_istio_global_workspace = "runtime-istio-${coalesce(module.core_helpers.environment, "unsupported")}"
 }

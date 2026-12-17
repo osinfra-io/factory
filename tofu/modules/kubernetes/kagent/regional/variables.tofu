@@ -39,6 +39,59 @@ variable "namespace" {
   type        = string
 }
 
+variable "oauth2_admin_group" {
+  default     = null
+  description = "OIDC group allowed to sign in to the kagent UI through the bundled oauth2-proxy"
+  nullable    = true
+  type        = string
+}
+
+variable "oauth2_base_url" {
+  default     = null
+  description = "Public HTTPS base URL of the kagent UI"
+  nullable    = true
+  type        = string
+}
+
+variable "oauth2_client_id" {
+  default     = null
+  description = "OAuth2 client ID for the bundled oauth2-proxy's OIDC authentication"
+  nullable    = true
+  type        = string
+}
+
+variable "oauth2_client_secret" {
+  default     = null
+  description = "OAuth2 client secret for the bundled oauth2-proxy's OIDC authentication"
+  nullable    = true
+  sensitive   = true
+  type        = string
+}
+
+variable "oauth2_enabled" {
+  default     = false
+  description = "Enable the bundled oauth2-proxy for kagent UI authentication; disabling it leaves the UI unexposed"
+  type        = bool
+
+  validation {
+    condition = !var.oauth2_enabled || (
+      var.oauth2_base_url != null &&
+      var.oauth2_client_id != null &&
+      var.oauth2_client_secret != null &&
+      var.oauth2_issuer_url != null &&
+      var.oauth2_admin_group != null
+    )
+    error_message = "OAuth2 requires a base URL, client credentials, an issuer URL, and an admin group."
+  }
+}
+
+variable "oauth2_issuer_url" {
+  default     = null
+  description = "OIDC issuer URL for the bundled oauth2-proxy's OIDC authentication"
+  nullable    = true
+  type        = string
+}
+
 variable "postgres_owner_secret_name" {
   default     = "kagent-postgres-owner"
   description = "Existing Secret whose ownerConnectionString key holds the PostgreSQL owner connection string; the owner creates the schema and runs migrations"

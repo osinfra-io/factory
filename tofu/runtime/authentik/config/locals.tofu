@@ -79,8 +79,17 @@ locals {
 
   google_oauth_enabled = var.google_oauth_client_id != "" && nonsensitive(var.google_oauth_client_secret != "")
 
-
   istio_global = data.terraform_remote_state.istio_global.outputs
+
+  kagent_additional_redirect_uris = toset([
+    for location in var.locations : "https://${location}.${local.kagent_hostname}/oauth2/callback"
+  ])
+
+  kagent_hostname = "kagent.${local.environment_domain}"
+
+  kagent_regional_hostnames = {
+    for location in var.locations : location => "${location}.${local.kagent_hostname}"
+  }
 
   namespace = "authentik"
 

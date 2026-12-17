@@ -1326,6 +1326,7 @@ spec:
       name: runtime-sandbox-backend
   dependsOn:
     - name: agent-substrate-us-east1-b-sandbox
+    - name: authentik-config-sandbox
     - name: kagent-global-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true

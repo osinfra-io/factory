@@ -21,6 +21,10 @@ module "authentik_config" {
   google_internal_domains             = ["osinfra.io"]
   google_oauth_client_id              = var.google_oauth_client_id
   google_oauth_client_secret          = var.google_oauth_client_secret
+  kagent_additional_redirect_uris     = local.kagent_additional_redirect_uris
+  kagent_application_icon             = "https://docs.osinfra.io/img/authentik/applications/kagent.svg"
+  kagent_hostname                     = local.kagent_hostname
+  kagent_regional_hostnames           = local.kagent_regional_hostnames
   manage_default_authentication_stage = true
   openbao_application_icon            = "https://docs.osinfra.io/img/authentik/applications/openbao.svg"
   openbao_hostname                    = local.openbao_hostname

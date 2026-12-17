@@ -110,6 +110,29 @@ locals {
     }
   }
 
+  kagent_namespace = "kagent"
+
+  kagent_hostname = "kagent.${local.global.environment_domain}"
+
+  kagent_regional_hostname = "${local.location}.${local.kagent_hostname}"
+
+  kagent_routes = {
+    "kagent-${local.team_subdomain}" = {
+      backend_namespace = local.kagent_namespace
+      backend_port      = 4180
+      backend_service   = "kagent-oauth2-proxy"
+      host              = local.kagent_hostname
+      path              = "/"
+    }
+    "kagent-${local.team_subdomain}-${local.location}" = {
+      backend_namespace = local.kagent_namespace
+      backend_port      = 4180
+      backend_service   = "kagent-oauth2-proxy"
+      host              = local.kagent_regional_hostname
+      path              = "/"
+    }
+  }
+
   # The paired region for multi-region failover.
   failover_to_region = module.core_helpers.region == "us-east1" ? "us-east4" : "us-east1"
 
@@ -229,6 +252,7 @@ locals {
     local.authentik_routes,
     local.factory_health_routes,
     local.flux_routes,
+    local.kagent_routes,
     try(module.gateway_auth["this"].callback_routes, {}),
   )
 
