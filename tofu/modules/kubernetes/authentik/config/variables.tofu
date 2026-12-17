@@ -109,6 +109,7 @@ variable "browser_group_policy_bindings" {
   default     = {}
   description = "Per-host browser authorization. Groups and roles each use OR, with AND between the lists; roles are authentik group names. Team-qualified requirements additionally require an active, Google-linked verified identity."
   type = map(object({
+    group       = optional(string)
     groups      = optional(list(string), [])
     hidden      = optional(bool, false)
     host        = string

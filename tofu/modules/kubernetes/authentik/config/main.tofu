@@ -6,6 +6,7 @@ resource "authentik_application" "backstage" {
     enabled = local.backstage_oidc_enabled
   }
 
+  group              = "Global"
   meta_icon          = var.backstage_application_icon
   meta_launch_url    = var.backstage_base_url
   name               = "Backstage"
@@ -23,6 +24,7 @@ resource "authentik_application" "browser" {
 
   for_each = var.browser_group_policy_bindings
 
+  group              = each.value.group
   meta_hide          = each.value.hidden
   meta_icon          = each.value.icon
   meta_launch_url    = each.value.launch_url
@@ -37,6 +39,7 @@ resource "authentik_application" "cli" {
     enabled = local.cli_oidc_enabled
   }
 
+  group             = "Global"
   name              = "Factory CLI"
   protocol_provider = authentik_provider_oauth2.cli.id
   slug              = "factory-cli"
@@ -58,6 +61,7 @@ resource "authentik_application" "openbao" {
     enabled = local.openbao_oidc_enabled
   }
 
+  group             = "Global"
   meta_icon         = var.openbao_application_icon
   name              = "OpenBao"
   protocol_provider = authentik_provider_oauth2.openbao.id
@@ -69,6 +73,7 @@ resource "authentik_application" "flux" {
     enabled = local.flux_oidc_enabled
   }
 
+  group             = "Global"
   meta_icon         = var.flux_application_icon
   meta_launch_url   = local.flux_launch_url
   name              = "Flux"

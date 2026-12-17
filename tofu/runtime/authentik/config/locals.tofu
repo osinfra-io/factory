@@ -21,11 +21,13 @@ locals {
   browser_group_policy_bindings = merge(
     {
       agentgateway = {
+        group       = "Global"
         groups      = ["${var.team}: agentgateway Admins"]
         host        = "https://${local.agentgateway_hostname}"
         policy_name = "agentgateway-browser-access"
       }
       factory-health = {
+        group       = "Global"
         groups      = ["all"]
         host        = "https://${local.team_hostname}"
         icon        = "https://docs.osinfra.io/img/mirko-transparent.png"
@@ -36,6 +38,7 @@ locals {
     },
     {
       for location, hostname in local.agentgateway_regional_hostnames : "agentgateway-${location}" => {
+        group       = "Zonal"
         groups      = ["${var.team}: agentgateway Admins"]
         host        = "https://${hostname}"
         policy_name = "agentgateway-browser-access-${location}"
@@ -43,6 +46,7 @@ locals {
     },
     {
       for location in var.locations : "factory-health-${location}" => {
+        group       = "Zonal"
         groups      = ["all"]
         hidden      = true
         host        = "https://${location}.${local.team_hostname}"
