@@ -21,6 +21,7 @@ module "authentik_config" {
   google_oauth_client_id              = var.google_oauth_client_id
   google_oauth_client_secret          = var.google_oauth_client_secret
   manage_default_authentication_stage = true
+  openbao_application_icon            = "https://docs.osinfra.io/img/authentik/applications/openbao.svg"
   openbao_hostname                    = local.openbao_hostname
   redirect_uris                       = local.redirect_uris
   superuser_group_keys                = local.superuser_group_keys

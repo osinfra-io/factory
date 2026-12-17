@@ -1,6 +1,8 @@
 locals {
   agentgateway_hostname = local.istio_global.agentgateway_hostname
 
+  agentgateway_application_icon = "https://docs.osinfra.io/img/authentik/applications/agentgateway.svg"
+
   agentgateway_regional_hostnames = {
     for location in var.locations : location => "${location}.${local.agentgateway_hostname}"
   }
@@ -24,6 +26,8 @@ locals {
         group       = "Global"
         groups      = ["${var.team}: agentgateway Admins"]
         host        = "https://${local.agentgateway_hostname}"
+        icon        = local.agentgateway_application_icon
+        name        = "agentgateway"
         policy_name = "agentgateway-browser-access"
       }
       factory-health = {
@@ -38,15 +42,17 @@ locals {
     },
     {
       for location, hostname in local.agentgateway_regional_hostnames : "agentgateway-${location}" => {
-        group       = "Zonal"
+        group       = "Zonal: ${location}"
         groups      = ["${var.team}: agentgateway Admins"]
         host        = "https://${hostname}"
+        icon        = local.agentgateway_application_icon
+        name        = "agentgateway"
         policy_name = "agentgateway-browser-access-${location}"
       }
     },
     {
       for location in var.locations : "factory-health-${location}" => {
-        group       = "Zonal"
+        group       = "Zonal: ${location}"
         groups      = ["all"]
         hidden      = true
         host        = "https://${location}.${local.team_hostname}"
