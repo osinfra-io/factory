@@ -73,6 +73,7 @@ override_data {
   target = data.terraform_remote_state.istio_global
   values = {
     outputs = {
+      environment_domain         = "example.com"
       shared_ingress_policy_name = "shared-ingress"
       team_hostname              = "factory.example.com"
     }

@@ -9,7 +9,7 @@ locals {
 
   backstage_github_app_id = local.backstage_github_app == null ? "" : local.backstage_github_app.id
 
-  backstage_hostname = "backstage.${local.istio_global.team_hostname}"
+  backstage_hostname = "backstage.${local.istio_global.environment_domain}"
 
   global = data.terraform_remote_state.global.outputs
 
