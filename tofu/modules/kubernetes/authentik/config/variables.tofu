@@ -109,6 +109,7 @@ variable "browser_group_policy_bindings" {
   default     = {}
   description = "Per-host browser authorization. Groups and roles each use OR, with AND between the lists; roles are authentik group names. Team-qualified requirements additionally require an active, Google-linked verified identity."
   type = map(object({
+    group       = optional(string)
     groups      = optional(list(string), [])
     hidden      = optional(bool, false)
     host        = string
@@ -286,6 +287,54 @@ variable "flux_hostname" {
     condition     = var.flux_hostname == null ? true : can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.flux_hostname))
     error_message = "The flux_hostname must be a lowercase DNS hostname without a scheme, path, or trailing dot."
   }
+}
+
+variable "flux_regional_hostnames" {
+  default     = {}
+  description = "Zone-prefixed Flux Web UI hostnames, keyed by zone, that get their own Zonal dashboard tile"
+  type        = map(string)
+}
+
+variable "kagent_additional_redirect_uris" {
+  default     = []
+  description = "Additional exact OAuth2 callback URLs for location-specific kagent UI hostnames"
+  type        = set(string)
+
+  validation {
+    condition = length(var.kagent_additional_redirect_uris) == 0 ? true : (
+      var.kagent_hostname != null &&
+      alltrue([
+        for uri in var.kagent_additional_redirect_uris :
+        can(regex("^https://[a-z0-9.-]+/oauth2/callback$", uri))
+      ])
+    )
+    error_message = "Additional kagent redirect URIs must be unique HTTPS /oauth2/callback URLs and require a kagent hostname."
+  }
+}
+
+variable "kagent_application_icon" {
+  default     = null
+  description = "Optional icon URL for the kagent application"
+  nullable    = true
+  type        = string
+}
+
+variable "kagent_hostname" {
+  default     = null
+  description = "Public kagent UI hostname used to register OIDC callbacks; null disables the dedicated kagent application"
+  nullable    = true
+  type        = string
+
+  validation {
+    condition     = var.kagent_hostname == null ? true : can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", var.kagent_hostname))
+    error_message = "The kagent_hostname must be a lowercase DNS hostname without a scheme, path, or trailing dot."
+  }
+}
+
+variable "kagent_regional_hostnames" {
+  default     = {}
+  description = "Zone-prefixed kagent UI hostnames, keyed by zone, that get their own Zonal dashboard tile"
+  type        = map(string)
 }
 
 variable "invalidation_flow_slug" {

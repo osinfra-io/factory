@@ -40,8 +40,23 @@ resource "google_compute_global_address" "openbao_ingress" {
 resource "google_dns_record_set" "openbao_zonal" {
   for_each = local.instances
 
-  managed_zone = local.global.openbao_public_dns_zone_name
+  managed_zone = local.global.environment_public_dns_zone_name
   name         = local.google_dns_record_set_openbao_zonal_name
+  project      = local.global.shared_vpc_host_project_id
+  rrdatas      = [google_compute_global_address.openbao_ingress[each.key].address]
+  ttl          = 300
+  type         = "A"
+}
+
+# The shared hostname points directly at this zonal ingress's static IP. OpenBao
+# runs single-zone (us-east1-b only), so a MultiClusterIngress/MultiClusterService
+# layer would provide no routing benefit.
+
+resource "google_dns_record_set" "openbao_global" {
+  for_each = local.config_instances
+
+  managed_zone = local.global.environment_public_dns_zone_name
+  name         = local.google_dns_record_set_openbao_global_name
   project      = local.global.shared_vpc_host_project_id
   rrdatas      = [google_compute_global_address.openbao_ingress[each.key].address]
   ttl          = 300
@@ -72,23 +87,27 @@ resource "kubernetes_ingress_v1" "openbao" {
   }
 
   spec {
-    rule {
-      host = local.zonal_hostname
+    dynamic "rule" {
+      for_each = local.ingress_hostnames_by_instance[each.key]
 
-      http {
-        path {
-          backend {
-            service {
-              name = module.openbao[each.key].service_name
+      content {
+        host = rule.value
 
-              port {
-                number = module.openbao[each.key].service_port
+        http {
+          path {
+            backend {
+              service {
+                name = module.openbao[each.key].service_name
+
+                port {
+                  number = module.openbao[each.key].service_port
+                }
               }
             }
-          }
 
-          path      = "/"
-          path_type = "Prefix"
+            path      = "/"
+            path_type = "Prefix"
+          }
         }
       }
     }
@@ -209,67 +228,9 @@ resource "kubernetes_manifest" "openbao_managed_certificate" {
       namespace = local.namespace
     }
     spec = {
-      domains = [local.zonal_hostname]
+      domains = local.ingress_hostnames_by_instance[each.key]
     }
   }
-}
-
-resource "kubernetes_manifest" "openbao_mci" {
-  depends_on = [
-    kubernetes_manifest.openbao_mcs,
-  ]
-
-  for_each = local.config_instances
-
-  manifest = {
-    apiVersion = "networking.gke.io/v1"
-    kind       = "MultiClusterIngress"
-    metadata = {
-      annotations = {
-        "networking.gke.io/frontend-config"  = kubernetes_manifest.openbao_frontendconfig[each.key].manifest.metadata.name
-        "networking.gke.io/pre-shared-certs" = local.global.openbao_mci_ssl_certificate_name
-        "networking.gke.io/static-ip"        = local.global.openbao_mci_global_address
-      }
-      name      = "openbao-mci"
-      namespace = local.namespace
-    }
-    spec = {
-      template = {
-        spec = {
-          backend = {
-            serviceName = kubernetes_manifest.openbao_mcs[each.key].manifest.metadata.name
-            servicePort = 8200
-          }
-          rules = [
-            {
-              host = local.global.openbao_hostname
-              http = {
-                paths = [
-                  {
-                    backend = {
-                      serviceName = kubernetes_manifest.openbao_mcs[each.key].manifest.metadata.name
-                      servicePort = 8200
-                    }
-                    path = "/"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    }
-  }
-}
-
-resource "kubernetes_manifest" "openbao_mcs" {
-  depends_on = [
-    module.openbao,
-  ]
-
-  for_each = local.config_instances
-
-  manifest = local.kubernetes_manifest_openbao_mcs_manifest_by_instance[each.key]
 }
 
 resource "kubernetes_manifest" "openbao_selfsigned_issuer" {

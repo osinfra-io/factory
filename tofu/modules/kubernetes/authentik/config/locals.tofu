@@ -34,6 +34,13 @@ locals {
 
   all_group_name = "all"
 
+  # Every active user, regardless of how the account was provisioned (Google enrollment, the
+  # bootstrap superuser, or otherwise), so Factory Health stays visible to everyone who can log
+  # in, not only accounts the enrollment flow happened to add at creation time.
+  all_group_user_ids = [
+    for user in data.authentik_users.all.users : user.pk if user.is_active
+  ]
+
   application_group_attributes = {
     for key, group in var.application_groups : key => jsonencode({
       description = group.description
@@ -477,10 +484,10 @@ locals {
     for user in local.google_verified_users : user.email => user.pk
   }
 
-  google_verified_users = local.application_groups_requested ? [
-    for user in data.authentik_users.google.users : user
+  google_verified_users = [
+    for user in data.authentik_users.all.users : user
     if try(jsondecode(user.attributes).osinfra_google_email, "") == user.email && user.is_active
-  ] : []
+  ]
 
   flux_client_id_output = local.flux_oidc_enabled ? authentik_provider_oauth2.flux.client_id : null
 
@@ -502,6 +509,33 @@ locals {
     }],
     [
       for uri in var.flux_additional_redirect_uris : {
+        matching_mode     = "strict"
+        redirect_uri_type = "authorization"
+        url               = uri
+      }
+    ],
+  ) : []
+
+  kagent_client_id_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_id : null
+
+  kagent_client_secret_output = local.kagent_oidc_enabled ? authentik_provider_oauth2.kagent.client_secret : null
+
+  kagent_issuer_url = local.kagent_oidc_enabled ? "${local.authentik_base_url}/application/o/kagent/" : null
+
+  # Without a launch URL, authentik's application tile falls back to its own o/kagent/ endpoint,
+  # which 404s outside an active OAuth2 flow; point it at the kagent UI instead.
+  kagent_launch_url = local.kagent_oidc_enabled ? "https://${var.kagent_hostname}/" : null
+
+  kagent_oidc_enabled = var.kagent_hostname != null
+
+  kagent_redirect_uris = local.kagent_oidc_enabled ? concat(
+    [{
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "https://${var.kagent_hostname}/oauth2/callback"
+    }],
+    [
+      for uri in var.kagent_additional_redirect_uris : {
         matching_mode     = "strict"
         redirect_uri_type = "authorization"
         url               = uri

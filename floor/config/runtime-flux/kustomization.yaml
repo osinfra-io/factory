@@ -1,0 +1,6 @@
+# Placeholder sync target for each Runtime cluster's own Flux instance (flux-manifests stage).
+# It intentionally reconciles no resources until workload GitOps content is designed; see
+# docusaurus/docs/architecture/runtime.md for the current scope of the Flux stage.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: []

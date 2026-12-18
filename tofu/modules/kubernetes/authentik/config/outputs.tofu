@@ -113,6 +113,22 @@ output "flux_issuer_url" {
   value       = local.flux_issuer_url
 }
 
+output "kagent_client_id" {
+  description = "The OAuth2 client ID for the kagent UI, or null when its OIDC application is disabled"
+  value       = local.kagent_client_id_output
+}
+
+output "kagent_client_secret" {
+  description = "The sensitive OAuth2 client secret for the kagent UI, or null when its OIDC application is disabled"
+  sensitive   = true
+  value       = local.kagent_client_secret_output
+}
+
+output "kagent_issuer_url" {
+  description = "The provider-specific authentik OIDC issuer URL for kagent, or null when its OIDC application is disabled"
+  value       = local.kagent_issuer_url
+}
+
 output "google_authentication_user_write_stages" {
   description = "Google-only stages updating existing source users without creating accounts"
   value       = local.google_authentication_user_write_stages

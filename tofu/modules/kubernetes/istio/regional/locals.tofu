@@ -2,11 +2,44 @@
 # https://opentofu.org/docs/language/values/locals
 
 locals {
+  # Managed certificate domains are immutable and a certificate cannot be deleted while the load
+  # balancer's target proxy references it. Each domain set therefore gets its own certificate,
+  # named by a hash of its domains, so adding a domain creates a new certificate instead of
+  # replacing one. Mirrors the retention pattern used for the multi-cluster gateway certificate.
+
+  # The current domain set comes first so its certificate leads the managed-certificates list.
+  # Retained certificates stay managed but are only attached while
+  # gateway_attach_retained_certificates is true.
+  gateway_attached_certificate_names = slice(
+    local.gateway_certificate_names,
+    0,
+    var.gateway_attach_retained_certificates ? length(local.gateway_certificate_names) : min(1, length(local.gateway_certificate_names))
+  )
+
+  gateway_certificate_domain_sets = [
+    for domain_set in concat([local.gateway_domains], var.gateway_retained_domain_sets) : sort(domain_set)
+    if length(domain_set) > 0
+  ]
+
+  gateway_certificate_names = distinct([
+    for domain_set in local.gateway_certificate_domain_sets :
+    "istio-gateway-tls-${substr(sha256(join(",", domain_set)), 0, 8)}"
+  ])
+
+  gateway_certificates = {
+    for name, domain_sets in {
+      for domain_set in local.gateway_certificate_domain_sets :
+      "istio-gateway-tls-${substr(sha256(join(",", domain_set)), 0, 8)}" => domain_set...
+    } : name => domain_sets[0]
+  }
+
   gateway_dns_record_names = {
     for domain, _ in var.gateway_dns : domain => "${domain}."
   }
 
   gateway_domains = keys(var.gateway_dns)
+
+  gateway_managed_certificates_annotation = join(",", local.gateway_attached_certificate_names)
 
   # Gateway listener. A single catch-all HTTPS listener terminates TLS for every
   # team's traffic. hostname is null so Envoy builds a default (no-SNI) filter

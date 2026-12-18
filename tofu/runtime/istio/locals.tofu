@@ -51,7 +51,7 @@ locals {
 
   authentik_hostname = "authentik.${local.environment_domain}"
 
-  backstage_hostname = "backstage.${local.team_hostname_output}"
+  backstage_hostname = "backstage.${local.environment_domain}"
 
   cloud_armor_allowed_hostname_regex = "^(?:[a-z0-9-]+\\.)*osinfra\\.io\\.?(?::[0-9]+)?$"
 
@@ -242,14 +242,21 @@ locals {
 
   environment_zone_name = replace(local.environment_domain, ".", "-")
 
-  flux_hostname_output = "flux.${local.team_hostname_output}"
+  flux_hostname_output = "flux.${local.environment_domain}"
+
+  kagent_hostname_output = "kagent.${local.environment_domain}"
+
+  # Whether the retained certificate below stays attached to the load balancer. Moving Flux's
+  # hostname to the environment domain rotates the shared gateway certificate in three
+  # deployments, each finished before the next: (1) keep this true so both certificates stay
+  # attached while the new one provisions; (2) once the new certificate is ACTIVE, set this false
+  # so the old certificate detaches but stays declared; (3) after the load balancer has
+  # reconciled, remove gateway_retained_domain_sets (and this local) so the old certificate is
+  # deleted.
+  gateway_attach_retained_certificates = true
 
   gateway_dns = {
     (trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")) = {
-      managed_zone = local.assembly.team_dns[var.team].name
-      project      = local.assembly.shared_vpc.host_project_id
-    }
-    (local.flux_hostname_output) = {
       managed_zone = local.assembly.team_dns[var.team].name
       project      = local.assembly.shared_vpc.host_project_id
     }
@@ -261,9 +268,36 @@ locals {
       managed_zone = local.environment_zone_name
       project      = local.assembly.shared_vpc.host_project_id
     }
+    (local.flux_hostname_output) = {
+      managed_zone = local.environment_zone_name
+      project      = local.assembly.shared_vpc.host_project_id
+    }
+    (local.kagent_hostname_output) = {
+      managed_zone = local.environment_zone_name
+      project      = local.assembly.shared_vpc.host_project_id
+    }
   }
 
-  google_dns_record_set_openbao_mci_name = "${local.openbao_hostname}."
+  # The gateway domain set as it was before flux_hostname_output moved from the team zone to the
+  # environment zone, kept alive so its certificate is never deleted while still in use.
+  #
+  # The gateway domain set as it was before kagent_hostname_output was added, kept alive so its
+  # certificate is never deleted while still in use. Remove once the load balancer has
+  # reconciled onto the certificate that includes kagent_hostname_output.
+  gateway_retained_domain_sets = [
+    [
+      trimsuffix(local.assembly.team_dns[var.team].dns_name, "."),
+      "flux.${trimsuffix(local.assembly.team_dns[var.team].dns_name, ".")}",
+      "agentgateway.${local.environment_domain}",
+      "authentik.${local.environment_domain}",
+    ],
+    [
+      trimsuffix(local.assembly.team_dns[var.team].dns_name, "."),
+      "agentgateway.${local.environment_domain}",
+      "authentik.${local.environment_domain}",
+      local.flux_hostname_output,
+    ]
+  ]
 
   openbao_cloud_armor_deny_rules = {
     openbao_metrics = {

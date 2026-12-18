@@ -5,6 +5,12 @@ locals {
     "${local.location}.${host}" => record
   }
 
+  gateway_retained_domain_sets = [
+    for domain_set in data.terraform_remote_state.global.outputs.gateway_retained_domain_sets : [
+      for host in domain_set : "${local.location}.${host}"
+    ]
+  ]
+
   # authentik's database is shared, but its servers stay cluster-local so the outpost ext_authz call
   # never waits on an authentik server in another region. The external load balancer handles failover.
   mesh_config_service_settings = [

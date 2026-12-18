@@ -163,5 +163,11 @@ module "kagent" {
 
   controller_postrender = local.controller_postrender
   namespace             = local.namespace
+  oauth2_admin_group    = "${local.cluster.team}: kagent Admins"
+  oauth2_base_url       = local.kagent_base_url
+  oauth2_client_id      = local.authentik_config.kagent_client_id
+  oauth2_client_secret  = local.authentik_config.kagent_client_secret
+  oauth2_enabled        = true
+  oauth2_issuer_url     = local.authentik_config.kagent_issuer_url
   substrate_namespace   = "ate-system"
 }

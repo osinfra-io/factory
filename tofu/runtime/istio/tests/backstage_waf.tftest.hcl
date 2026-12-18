@@ -44,13 +44,13 @@ run "backstage_method_enforcement_exception" {
   assert {
     condition = (
       contains(local.cloud_armor_method_enforcement_exceptions, {
-        hostname       = "backstage.factory.sb.osinfra.io"
+        hostname       = "backstage.sb.osinfra.io"
         hostname_regex = ""
         methods        = ["DELETE", "PATCH", "PUT"]
         path_prefix    = "/api/"
       }) &&
       strcontains(local.cloud_armor_waf_rule_expressions["methodenforcement-v33-stable"], "request.path.startsWith(\"/api/\")") &&
-      strcontains(local.cloud_armor_waf_rule_expressions["methodenforcement-v33-stable"], jsonencode("^backstage\\.factory\\.sb\\.osinfra\\.io$")) &&
+      strcontains(local.cloud_armor_waf_rule_expressions["methodenforcement-v33-stable"], jsonencode("^backstage\\.sb\\.osinfra\\.io$")) &&
       strcontains(local.cloud_armor_waf_rule_expressions["methodenforcement-v33-stable"], "^DELETE$|^PATCH$|^PUT$") &&
       anytrue([
         for rule in google_compute_security_policy.shared_ingress.rule :

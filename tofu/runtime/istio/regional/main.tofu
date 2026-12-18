@@ -12,9 +12,11 @@ module "istio" {
   east_west_gateway_memory_limits             = var.resources.east_west_gateway_memory_limits
   east_west_gateway_memory_requests           = var.resources.east_west_gateway_memory_requests
   enable_istio_gateway                        = true
+  gateway_attach_retained_certificates        = data.terraform_remote_state.global.outputs.gateway_attach_retained_certificates
   gateway_dns                                 = local.gateway_dns
   gateway_mci_global_address                  = data.terraform_remote_state.global.outputs.gateway_mci_global_address
   gateway_mci_ssl_certificate_names           = data.terraform_remote_state.global.outputs.gateway_mci_ssl_certificate_names
+  gateway_retained_domain_sets                = local.gateway_retained_domain_sets
   mesh_config_extension_providers             = [module.gateway_auth.extension_provider]
   mesh_config_service_settings                = local.mesh_config_service_settings
   multi_cluster_service_clusters              = local.multi_cluster_service_clusters

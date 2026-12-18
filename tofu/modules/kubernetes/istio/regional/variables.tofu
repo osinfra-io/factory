@@ -72,6 +72,12 @@ variable "enable_istio_gateway" {
   type        = bool
 }
 
+variable "gateway_attach_retained_certificates" {
+  default     = true
+  description = "Whether retained certificates stay attached to the load balancer. Set it to false once the current certificate is ACTIVE and keep the retained domain sets until this has detached them"
+  type        = bool
+}
+
 variable "gateway_autoscale_max" {
   default     = 5
   description = "The maximum number of gateway replicas to run"
@@ -135,6 +141,11 @@ variable "gateway_memory_requests" {
   type        = string
 }
 
+variable "gateway_retained_domain_sets" {
+  default     = []
+  description = "Previous gateway domain sets whose certificates are kept alongside the current one. Clear it only after the load balancer has detached those certificates (see gateway_attach_retained_certificates), so a certificate is never deleted while it is in use"
+  type        = list(list(string))
+}
 
 variable "labels" {
   default     = {}

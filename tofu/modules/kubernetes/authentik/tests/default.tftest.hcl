@@ -366,7 +366,7 @@ run "managed_application_membership" {
   }
 
   override_data {
-    target = module.test.data.authentik_users.google
+    target = module.test.data.authentik_users.all
     values = {
       users = [
         {

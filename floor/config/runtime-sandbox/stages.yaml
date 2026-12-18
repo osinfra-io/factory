@@ -954,6 +954,10 @@ spec:
   dependsOn:
     - name: cert-manager-us-east4-a-sandbox
     - name: istio-global-sandbox
+  # TODO: OpenBao is moving to a single zone (us-east1-b) like Backstage. This
+  # produces a reviewed destroy plan; once it is approved and applied, delete
+  # this entire stage block instead of reverting this flag.
+  destroy: true
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
   interval: 10m
@@ -1322,6 +1326,7 @@ spec:
       name: runtime-sandbox-backend
   dependsOn:
     - name: agent-substrate-us-east1-b-sandbox
+    - name: authentik-config-sandbox
     - name: kagent-global-sandbox
   destroyResourcesOnDeletion: false
   disableDriftDetection: true
@@ -1734,6 +1739,56 @@ spec:
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform
 metadata:
+  name: flux-manifests-us-east1-b-sandbox
+  namespace: bootstrap-sandbox
+spec:
+  backendConfig:
+    customConfiguration: |
+      backend "gcs" {}
+  backendConfigsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      keys:
+        - bucket
+    - kind: ConfigMap
+      name: runtime-sandbox-backend
+  dependsOn:
+    - name: flux-us-east1-b-sandbox
+  destroyResourcesOnDeletion: false
+  disableDriftDetection: true
+  interval: 10m
+  path: ./tofu/runtime/flux/regional/manifests
+  planOnly: false
+  runnerPodTemplate:
+    spec:
+      envFrom:
+        - secretRef:
+            name: floor-bootstrap-auth
+        - secretRef:
+            name: floor-foundation-state-env
+  serviceAccountName: tf-bootstrap
+  sourceRef:
+    kind: GitRepository
+    name: foundation-source
+  storeReadablePlan: json
+  # TODO: the placeholder sync target only exists on this feature branch; remove this
+  # override (reverting to sync_ref's committed refs/heads/main default) once it merges.
+  vars:
+    - name: sync_ref
+      value: refs/heads/bootstrap-sandbox-gcp
+  varsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      varsKeys:
+        - bucket
+    - kind: ConfigMap
+      name: runtime-sandbox-switch
+      optional: true
+  workspace: us-east1-b-runtime-flux-manifests-sandbox
+---
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
   name: flux-us-east4-a-sandbox
   namespace: bootstrap-sandbox
 spec:
@@ -1777,6 +1832,56 @@ spec:
       name: runtime-sandbox-switch
       optional: true
   workspace: us-east4-a-runtime-flux-sandbox
+---
+apiVersion: infra.contrib.fluxcd.io/v1alpha2
+kind: Terraform
+metadata:
+  name: flux-manifests-us-east4-a-sandbox
+  namespace: bootstrap-sandbox
+spec:
+  backendConfig:
+    customConfiguration: |
+      backend "gcs" {}
+  backendConfigsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      keys:
+        - bucket
+    - kind: ConfigMap
+      name: runtime-sandbox-backend
+  dependsOn:
+    - name: flux-us-east4-a-sandbox
+  destroyResourcesOnDeletion: false
+  disableDriftDetection: true
+  interval: 10m
+  path: ./tofu/runtime/flux/regional/manifests
+  planOnly: false
+  runnerPodTemplate:
+    spec:
+      envFrom:
+        - secretRef:
+            name: floor-bootstrap-auth
+        - secretRef:
+            name: floor-foundation-state-env
+  serviceAccountName: tf-bootstrap
+  sourceRef:
+    kind: GitRepository
+    name: foundation-source
+  storeReadablePlan: json
+  # TODO: the placeholder sync target only exists on this feature branch; remove this
+  # override (reverting to sync_ref's committed refs/heads/main default) once it merges.
+  vars:
+    - name: sync_ref
+      value: refs/heads/bootstrap-sandbox-gcp
+  varsFrom:
+    - kind: ConfigMap
+      name: foundation-bootstrap-backend
+      varsKeys:
+        - bucket
+    - kind: ConfigMap
+      name: runtime-sandbox-switch
+      optional: true
+  workspace: us-east4-a-runtime-flux-manifests-sandbox
 ---
 apiVersion: infra.contrib.fluxcd.io/v1alpha2
 kind: Terraform

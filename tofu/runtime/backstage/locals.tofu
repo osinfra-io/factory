@@ -1,7 +1,7 @@
 locals {
   assembly = data.terraform_remote_state.assembly.outputs
 
-  backstage_hostname = "backstage.${local.istio_global.team_hostname}"
+  backstage_hostname = "backstage.${local.istio_global.environment_domain}"
 
   cloud_sql_connection_name = local.cloud_sql_instance == null ? null : local.cloud_sql_instance.connection_name
 
@@ -13,7 +13,10 @@ locals {
 
   cloud_sql_member = "serviceAccount:${google_service_account.backstage_cloud_sql.email}"
 
-  dns = local.istio_global.gateway_dns[local.istio_global.team_hostname]
+  dns = {
+    managed_zone = local.istio_global.environment_public_dns_zone_name
+    project      = local.assembly.shared_vpc.host_project_id
+  }
 
   google_dns_record_set_name = "${local.backstage_hostname}."
 

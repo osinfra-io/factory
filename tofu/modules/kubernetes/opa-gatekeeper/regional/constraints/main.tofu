@@ -29,6 +29,18 @@ resource "kubernetes_manifest" "block_ingress_constraint" {
           {
             name      = "backstage"
             namespace = "backstage"
+          },
+          {
+            name      = "flux"
+            namespace = "flux-system"
+          },
+          {
+            name      = "kagent"
+            namespace = "kagent"
+          },
+          {
+            name      = "openbao"
+            namespace = "openbao"
           }
         ]
       }

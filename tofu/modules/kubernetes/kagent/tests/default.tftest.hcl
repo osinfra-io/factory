@@ -60,6 +60,93 @@ run "regional_helm_values" {
   }
 }
 
+run "oauth2_disabled_by_default" {
+  command = plan
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace           = "kagent"
+    substrate_namespace = "ate-system"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].enabled == false
+    error_message = "kagent's oauth2-proxy must stay disabled unless explicitly enabled."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraArgs == {}
+    error_message = "kagent must not restrict sign-in to a group when OAuth2 is disabled."
+  }
+}
+
+run "oauth2_enabled_configures_proxy" {
+  command = plan
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace            = "kagent"
+    oauth2_admin_group   = "factory: kagent Admins"
+    oauth2_base_url      = "https://kagent.example.com"
+    oauth2_client_id     = "kagent-client"
+    oauth2_client_secret = "kagent-secret"
+    oauth2_enabled       = true
+    oauth2_issuer_url    = "https://authentik.example.com/application/o/kagent/"
+    substrate_namespace  = "ate-system"
+  }
+
+  assert {
+    condition = (
+      yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].config.clientID == var.oauth2_client_id &&
+      yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].config.clientSecret == var.oauth2_client_secret
+    )
+    error_message = "kagent's oauth2-proxy must use the configured OIDC client credentials."
+  }
+
+  assert {
+    condition = (
+      [for env in yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraEnv : env.value if env.name == "OIDC_ISSUER_URL"][0] == var.oauth2_issuer_url &&
+      [for env in yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraEnv : env.value if env.name == "OIDC_REDIRECT_URL"][0] == "${var.oauth2_base_url}/oauth2/callback" &&
+      [for env in yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraEnv : env.value if env.name == "UPSTREAM_URL"][0] == "http://kagent-ui:8080"
+    )
+    error_message = "kagent's oauth2-proxy must point at the configured issuer, redirect to its own callback, and keep the chart's upstream UI service."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kagent.values[0])["oauth2-proxy"].extraArgs["allowed-group"] == var.oauth2_admin_group
+    error_message = "kagent must restrict sign-in to the configured admin group."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.kagent.values[0]).ui.externalUrl == var.oauth2_base_url
+    error_message = "kagent's UI must advertise its public base URL so share links are clickable."
+  }
+}
+
+run "oauth2_enabled_requires_all_settings" {
+  command = plan
+
+  module {
+    source = "./regional"
+  }
+
+  variables {
+    namespace            = "kagent"
+    oauth2_client_id     = "kagent-client"
+    oauth2_client_secret = "kagent-secret"
+    oauth2_enabled       = true
+    substrate_namespace  = "ate-system"
+  }
+
+  expect_failures = [var.oauth2_enabled]
+}
+
 run "fractional_worker_replicas_rejected" {
   command = plan
 

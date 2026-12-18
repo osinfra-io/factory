@@ -149,7 +149,8 @@ resource "kubernetes_config_map_v1" "istio_gateway_options" {
 
 resource "kubernetes_ingress_v1" "istio_gateway" {
   depends_on = [
-    kubernetes_manifest.istio_gateway
+    kubernetes_manifest.istio_gateway,
+    kubernetes_manifest.istio_gateway_managed_certificate
   ]
 
   lifecycle {
@@ -161,7 +162,7 @@ resource "kubernetes_ingress_v1" "istio_gateway" {
       "kubernetes.io/ingress.allow-http"            = "false"
       "kubernetes.io/ingress.global-static-ip-name" = google_compute_global_address.istio_gateway.name
       "networking.gke.io/v1beta1.FrontendConfig"    = kubernetes_manifest.istio_gateway_frontendconfig.manifest.metadata.name
-      "networking.gke.io/managed-certificates"      = kubernetes_manifest.istio_gateway_managed_certificate.manifest.metadata.name
+      "networking.gke.io/managed-certificates"      = local.gateway_managed_certificates_annotation
     }
     name      = "istio-gateway"
     namespace = "istio-ingress"
@@ -390,19 +391,17 @@ resource "kubernetes_manifest" "istio_gateway_intermediate_ca_issuer" {
 }
 
 resource "kubernetes_manifest" "istio_gateway_managed_certificate" {
-  lifecycle {
-    enabled = var.enable_istio_gateway
-  }
+  for_each = var.enable_istio_gateway ? local.gateway_certificates : {}
 
   manifest = {
     apiVersion = "networking.gke.io/v1"
     kind       = "ManagedCertificate"
     metadata = {
-      name      = "istio-gateway-tls"
+      name      = each.key
       namespace = "istio-ingress"
     }
     spec = {
-      domains = local.gateway_domains
+      domains = each.value
     }
   }
 }

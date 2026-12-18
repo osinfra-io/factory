@@ -40,6 +40,22 @@ output "jwks_uri" {
   value       = module.authentik_config.jwks_uri
 }
 
+output "kagent_client_id" {
+  description = "OAuth2 client ID for kagent"
+  value       = module.authentik_config.kagent_client_id
+}
+
+output "kagent_client_secret" {
+  description = "OAuth2 client secret for kagent"
+  sensitive   = true
+  value       = module.authentik_config.kagent_client_secret
+}
+
+output "kagent_issuer_url" {
+  description = "Provider-specific authentik OIDC issuer URL for kagent"
+  value       = module.authentik_config.kagent_issuer_url
+}
+
 output "openbao_client_id" {
   description = "OAuth2 client ID for OpenBao"
   value       = module.authentik_config.openbao_client_id

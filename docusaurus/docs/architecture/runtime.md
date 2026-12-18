@@ -82,10 +82,13 @@ infrastructure consumed by agent workloads.
 deployed per zone to verify in-cluster connectivity, reachable only from the
 Istio service account principals it allowlists. The Flux stage installs the
 Flux Operator and its OIDC/RBAC configuration per cluster, authenticating
-admins and readers through authentik OIDC; it does not configure the
-`FluxInstance` resource or Git sync for workload reconciliation, which live
-in a separate module (`tofu/modules/kubernetes/flux/regional/manifests`)
-that these stages do not currently invoke.
+admins and readers through authentik OIDC. A second, `flux-manifests` stage
+per zone invokes `tofu/modules/kubernetes/flux/regional/manifests` to create
+the `FluxInstance` resource, which rolls out this cluster's own Flux
+distribution (independent of the Floor's Flux on docker-desktop). It
+currently reconciles a placeholder, resource-free path
+(`floor/config/runtime-flux`) on `refs/heads/main`; workload Git sync content
+for this cluster-local Flux instance is not yet designed.
 
 ### Developer portal
 

@@ -89,7 +89,7 @@ locals {
 
   flux_namespace = "flux-system"
 
-  flux_hostname = "flux.${local.global.team_hostname}"
+  flux_hostname = "flux.${local.global.environment_domain}"
 
   flux_regional_hostname = "${local.location}.${local.flux_hostname}"
 
@@ -106,6 +106,29 @@ locals {
       backend_port      = 9080
       backend_service   = "flux-operator"
       host              = local.flux_regional_hostname
+      path              = "/"
+    }
+  }
+
+  kagent_namespace = "kagent"
+
+  kagent_hostname = "kagent.${local.global.environment_domain}"
+
+  kagent_regional_hostname = "${local.location}.${local.kagent_hostname}"
+
+  kagent_routes = {
+    "kagent-${local.team_subdomain}" = {
+      backend_namespace = local.kagent_namespace
+      backend_port      = 4180
+      backend_service   = "kagent-oauth2-proxy"
+      host              = local.kagent_hostname
+      path              = "/"
+    }
+    "kagent-${local.team_subdomain}-${local.location}" = {
+      backend_namespace = local.kagent_namespace
+      backend_port      = 4180
+      backend_service   = "kagent-oauth2-proxy"
+      host              = local.kagent_regional_hostname
       path              = "/"
     }
   }
@@ -229,6 +252,7 @@ locals {
     local.authentik_routes,
     local.factory_health_routes,
     local.flux_routes,
+    local.kagent_routes,
     try(module.gateway_auth["this"].callback_routes, {}),
   )
 

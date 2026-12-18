@@ -1,24 +1,10 @@
 module "istio" {
   source = "../../modules/kubernetes/istio"
 
-  gateway_dns = local.gateway_dns
-  project     = local.assembly.workload_projects[var.team].id
-}
-
-# OpenBao has a dedicated global multi-cluster ingress, separate from the Istio mesh gateway.
-
-resource "google_compute_global_address" "openbao_mci" {
-  name    = "openbao-mci"
-  project = local.assembly.workload_projects[var.team].id
-}
-
-resource "google_compute_managed_ssl_certificate" "openbao_mci" {
-  name    = "openbao-mci"
-  project = local.assembly.workload_projects[var.team].id
-
-  managed {
-    domains = [local.openbao_hostname]
-  }
+  gateway_attach_retained_certificates = local.gateway_attach_retained_certificates
+  gateway_dns                          = local.gateway_dns
+  gateway_retained_domain_sets         = local.gateway_retained_domain_sets
+  project                              = local.assembly.workload_projects[var.team].id
 }
 
 # Google Compute Security Policy Resource
@@ -190,15 +176,6 @@ resource "google_compute_ssl_policy" "shared_ingress" {
   name            = local.shared_ingress_policy_name
   profile         = "MODERN"
   project         = local.assembly.workload_projects[var.team].id
-}
-
-resource "google_dns_record_set" "openbao_mci" {
-  managed_zone = local.environment_zone_name
-  name         = local.google_dns_record_set_openbao_mci_name
-  project      = local.assembly.shared_vpc.host_project_id
-  rrdatas      = [google_compute_global_address.openbao_mci.address]
-  ttl          = 300
-  type         = "A"
 }
 
 resource "google_kms_crypto_key" "openbao_unseal" {

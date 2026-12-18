@@ -6,6 +6,7 @@ resource "authentik_application" "backstage" {
     enabled = local.backstage_oidc_enabled
   }
 
+  group              = "Zonal: us-east1-b"
   meta_icon          = var.backstage_application_icon
   meta_launch_url    = var.backstage_base_url
   name               = "Backstage"
@@ -23,6 +24,7 @@ resource "authentik_application" "browser" {
 
   for_each = var.browser_group_policy_bindings
 
+  group              = each.value.group
   meta_hide          = each.value.hidden
   meta_icon          = each.value.icon
   meta_launch_url    = each.value.launch_url
@@ -37,6 +39,7 @@ resource "authentik_application" "cli" {
     enabled = local.cli_oidc_enabled
   }
 
+  group             = "Global"
   name              = "Factory CLI"
   protocol_provider = authentik_provider_oauth2.cli.id
   slug              = "factory-cli"
@@ -58,6 +61,7 @@ resource "authentik_application" "openbao" {
     enabled = local.openbao_oidc_enabled
   }
 
+  group             = "Zonal: us-east1-b"
   meta_icon         = var.openbao_application_icon
   name              = "OpenBao"
   protocol_provider = authentik_provider_oauth2.openbao.id
@@ -69,11 +73,47 @@ resource "authentik_application" "flux" {
     enabled = local.flux_oidc_enabled
   }
 
+  group             = "Global"
   meta_icon         = var.flux_application_icon
   meta_launch_url   = local.flux_launch_url
   name              = "Flux"
   protocol_provider = authentik_provider_oauth2.flux.id
   slug              = "flux"
+}
+
+resource "authentik_application" "flux_regional" {
+  for_each = local.flux_oidc_enabled ? var.flux_regional_hostnames : {}
+
+  group             = "Zonal: ${each.key}"
+  meta_icon         = var.flux_application_icon
+  meta_launch_url   = "https://${each.value}/"
+  name              = "Flux"
+  protocol_provider = authentik_provider_oauth2.flux_regional[each.key].id
+  slug              = "flux-${each.key}"
+}
+
+resource "authentik_application" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  group             = "Global"
+  meta_icon         = var.kagent_application_icon
+  meta_launch_url   = local.kagent_launch_url
+  name              = "kagent"
+  protocol_provider = authentik_provider_oauth2.kagent.id
+  slug              = "kagent"
+}
+
+resource "authentik_application" "kagent_regional" {
+  for_each = local.kagent_oidc_enabled ? var.kagent_regional_hostnames : {}
+
+  group             = "Zonal: ${each.key}"
+  meta_icon         = var.kagent_application_icon
+  meta_launch_url   = "https://${each.value}/"
+  name              = "kagent"
+  protocol_provider = authentik_provider_oauth2.kagent_regional[each.key].id
+  slug              = "kagent-${each.key}"
 }
 
 # authentik Brand
@@ -209,11 +249,12 @@ resource "authentik_flow_stage_binding" "google_enrollment_login" {
 # authentik Group
 # https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/group
 
-# Every user provisioned through any authentik source (not just Google) lands here by default;
-# route_auth_policies can grant baseline access platform-wide by requiring this group.
+# Every active user (regardless of provisioning source) belongs here; route_auth_policies can
+# grant baseline access platform-wide by requiring this group.
 resource "authentik_group" "all" {
   is_superuser = false
   name         = local.all_group_name
+  users        = local.all_group_user_ids
 }
 
 resource "authentik_group" "application" {
@@ -473,6 +514,95 @@ resource "authentik_provider_oauth2" "flux" {
   invalidation_flow     = data.authentik_flow.invalidation.id
   issuer_mode           = "per_provider"
   name                  = "flux"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
+}
+
+# authentik enforces a one-to-one Application-to-Provider relationship, so the Zonal dashboard
+# tiles below can't share authentik_provider_oauth2.flux with the Global tile. Flux's actual OIDC
+# login (tofu/runtime/flux/regional/main.tofu) only ever consumes that shared provider's client ID
+# and secret across every zone, so these per-zone providers back their tile's required
+# protocol_provider field and are never used for authentication.
+resource "authentik_provider_oauth2" "flux_regional" {
+  for_each = local.flux_oidc_enabled ? var.flux_regional_hostnames : {}
+
+  allowed_redirect_uris = [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "https://${each.value}/oauth2/callback"
+  }]
+  authorization_flow = data.authentik_flow.authorization.id
+  client_id          = "flux-${each.key}"
+  client_type        = "confidential"
+  grant_types        = ["authorization_code", "refresh_token"]
+  invalidation_flow  = data.authentik_flow.invalidation.id
+  issuer_mode        = "per_provider"
+  name               = "flux-${each.key}"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
+}
+
+resource "authentik_provider_oauth2" "kagent" {
+  lifecycle {
+    enabled = local.kagent_oidc_enabled
+  }
+
+  allowed_redirect_uris = local.kagent_redirect_uris
+  authorization_flow    = data.authentik_flow.authorization.id
+  client_id             = "kagent"
+  client_type           = "confidential"
+  grant_types           = ["authorization_code", "refresh_token"]
+  invalidation_flow     = data.authentik_flow.invalidation.id
+  issuer_mode           = "per_provider"
+  name                  = "kagent"
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+    authentik_property_mapping_provider_scope.groups.id,
+  ]
+
+  signing_key = data.authentik_certificate_key_pair.signing.id
+  sub_mode    = "user_email"
+}
+
+# authentik enforces a one-to-one Application-to-Provider relationship, so the Zonal dashboard
+# tiles below can't share authentik_provider_oauth2.kagent with the Global tile. kagent's actual
+# OIDC login (tofu/runtime/kagent/regional/main.tofu) only ever consumes that shared provider's
+# client ID and secret across every zone, so these per-zone providers back their tile's required
+# protocol_provider field and are never used for authentication.
+resource "authentik_provider_oauth2" "kagent_regional" {
+  for_each = local.kagent_oidc_enabled ? var.kagent_regional_hostnames : {}
+
+  allowed_redirect_uris = [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "https://${each.value}/oauth2/callback"
+  }]
+  authorization_flow = data.authentik_flow.authorization.id
+  client_id          = "kagent-${each.key}"
+  client_type        = "confidential"
+  grant_types        = ["authorization_code", "refresh_token"]
+  invalidation_flow  = data.authentik_flow.invalidation.id
+  issuer_mode        = "per_provider"
+  name               = "kagent-${each.key}"
 
   property_mappings = [
     data.authentik_property_mapping_provider_scope.openid.id,
