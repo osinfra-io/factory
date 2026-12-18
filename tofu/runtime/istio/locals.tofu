@@ -299,8 +299,6 @@ locals {
     ]
   ]
 
-  google_dns_record_set_openbao_mci_name = "${local.openbao_hostname}."
-
   openbao_cloud_armor_deny_rules = {
     openbao_metrics = {
       description = "Deny external requests to OpenBao metrics"

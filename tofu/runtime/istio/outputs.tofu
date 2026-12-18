@@ -44,7 +44,7 @@ output "gateway_retained_domain_sets" {
 }
 
 output "openbao_hostname" {
-  description = "Shared public hostname of the OpenBao multi-cluster ingress"
+  description = "Shared public hostname of OpenBao"
   value       = local.openbao_hostname
 }
 
@@ -56,16 +56,6 @@ output "openbao_kms_seal" {
 output "openbao_kms_service_account_email" {
   description = "Google service account the OpenBao pods impersonate to use the auto-unseal key"
   value       = google_service_account.openbao_kms.email
-}
-
-output "openbao_mci_global_address" {
-  description = "The IP address for the OpenBao multi-cluster ingress"
-  value       = google_compute_global_address.openbao_mci.address
-}
-
-output "openbao_mci_ssl_certificate_name" {
-  description = "The name of the SSL certificate for the OpenBao multi-cluster ingress"
-  value       = google_compute_managed_ssl_certificate.openbao_mci.name
 }
 
 output "shared_ingress_policy_name" {
